@@ -1,8 +1,11 @@
 import { copyFile, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { defineRunner } from '../../types'
+import type { JobRunContext } from '../../types'
 import { sentencesFromWords, spreadSentences, wordsFromSentences } from './align'
 import { saveAudio, scratchDir, seconds1 } from './audio-output'
+import { transcribeLong } from './long-transcribe'
+import { ffmpegSplitter } from './split-audio'
 import { timesSummary } from './times-summary'
 import type { AudioRunnerDeps } from './ports'
 import { RECORDING_BASENAME, RecordingPayload, TIMINGS_FILE } from './schemas'
@@ -10,6 +13,12 @@ import type { VoiceoverTimings } from './schemas'
 import { NO_WHISPER_WARNING } from './use-recording'
 
 const RECORDING_JOB = 'audio.recording'
+/** The ffmpeg splitter when ffmpeg is installed; else undefined (one call, scaled timeout). */
+const splitterFor = async (ctx: JobRunContext) => {
+  const ffmpeg = await ctx.modulePath('ffmpeg')
+  return ffmpeg ? ffmpegSplitter(ffmpeg, ctx.signal) : undefined
+}
+
 const RECORDING_STEP = 'Recording is being timed'
 
 /**
@@ -33,7 +42,19 @@ export const createRecordingRunner = (deps: AudioRunnerDeps) =>
       const dir = await scratchDir(ctx)
       const copy = join(dir, `${RECORDING_BASENAME}${extname(source)}`)
       await copyFile(source, copy)
-      const heard = await (await deps.transcriber())?.transcribe(copy)
+      const transcriber = await deps.transcriber()
+      const heard = transcriber
+        ? await transcribeLong({
+            transcriber,
+            file: copy,
+            seconds: length,
+            dir,
+            split: deps.splitAudio ?? (await splitterFor(ctx)),
+            signal: ctx.signal,
+            onPart: (n, total) =>
+              ctx.report({ step: `${RECORDING_STEP}: part ${String(n)} of ${String(total)}` }),
+          })
+        : undefined
       let timings: VoiceoverTimings
       if (heard) {
         const sentences = sentencesFromWords(heard)
