@@ -4,6 +4,7 @@ import type { Guarded } from './guard'
 import type { Limits, StopReason } from './limits'
 import { killNow, listProcesses } from './processes'
 import type { Proc } from './processes'
+import type { Undertaker } from './undertaker'
 
 const SWEEPS = 40
 /** Rounds without an answer before giving up on the helper. */
@@ -15,6 +16,7 @@ export function createWatch(
   before: readonly Proc[],
   limits: Limits,
   dir: string,
+  undertaker: Pick<Undertaker, 'remember'>,
 ) {
   let known = new Set(before.map((p) => p.pid))
   /** Programs confirmed inside the lock: still ours to end if the helper is killed. */
@@ -28,6 +30,7 @@ export function createWatch(
     const inside = await guarded.inside(fresh.map((p) => p.pid))
     if (!inside) return undefined
     members = fresh.filter((p) => inside.includes(p.pid))
+    undertaker.remember([...guarded.groups().map((id) => -id), ...members.map((p) => p.pid)])
     return members
   }
 
@@ -54,9 +57,9 @@ export function createWatch(
     },
     /**
      * Ends everything the command started: its group in one go, which a program that keeps copying itself
-     * cannot outrun, then the programs that left the group.
+     * cannot outrun, then the programs that left the group. False when it could not make sure.
      */
-    sweep: async (): Promise<void> => {
+    sweep: async (): Promise<boolean> => {
       let silent = 0
       for (let i = 0; i < SWEEPS && silent < SILENT_MAX; i++) {
         guarded.endCommand()
@@ -64,10 +67,11 @@ export function createWatch(
         // One by one: macOS also answers "yes" for a program of anyone that ended a moment ago. Ending it
         // again does nothing, but ending its group would hit programs that are not ours.
         for (const p of found ?? members) killNow(p.pid)
-        if (found?.length === 0) return
+        if (found?.length === 0) return true
         if (!found) silent++
         await sleep(15)
       }
+      return false
     },
   }
 }

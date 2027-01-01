@@ -6,8 +6,8 @@ import { killGroups } from './processes'
 /**
  * Runs inside the lock around the command. Only a program in the same lock may signal another one in it, so a
  * small helper there can tell the app which programs belong to this command, also ones that detached
- * themselves. It answers on channel 3, which the command does not get. When the app goes away, the helper's
- * input closes and it ends the command's group and its own.
+ * themselves. The lock lets everyone ask that (signal 0), but a command can really signal only its own
+ * children, so it cannot stop the helper. The answer comes on channel 3, which the command does not get.
  * $1 = command, $2 = largest file in KB, $3 = most programs for this user,
  * $4 = most processor seconds for one program. The command leads its own group (`set -m`).
  */
@@ -21,14 +21,14 @@ echo "command $command" >&3
 ( while read -r pids; do
     live=; for p in $pids; do kill -0 "$p" 2>/dev/null && live="$live $p"; done
     echo "live$live" >&3
-  done; kill -9 "-$command"; kill -9 0 ) <&5 2>/dev/null &
+  done ) <&5 &
 echo "helper $!" >&3
 wait "$command" 2>/dev/null
 echo "exit $?" >&3
 wait
 `
 
-const ANSWER_MS = 2_000
+const ANSWER_MS = 5_000
 
 export type GuardInput = {
   profile: string
@@ -94,7 +94,7 @@ export function startGuarded(input: GuardInput) {
     stderr,
     /** The exit code of the command itself; never settles when the guard is killed. */
     ended,
-    /** The guard itself ended; while a command runs, only the command can have done that. */
+    /** The guard itself ended. While a command runs that should never happen. */
     gone,
     /** All output is in and the guard is gone. */
     closed,
@@ -116,8 +116,15 @@ export function startGuarded(input: GuardInput) {
       }),
     /** Ends the command's own group; it leaves the guard alive to answer. */
     endCommand: (): void => killGroups(group === undefined ? [] : [group]),
-    /** Ends the command's group and the guard's. */
-    end: (): void => killGroups([group, child.pid].filter((id) => id !== undefined)),
+    /** The guard's group and the command's. */
+    groups: (): number[] => [child.pid, group].filter((id) => id !== undefined),
+    /** Ends the command's group and the guard's, and lets go of their output. */
+    end: (): void => {
+      killGroups([group, child.pid].filter((id) => id !== undefined))
+    },
+    release: (): void => {
+      for (const stream of child.stdio) stream?.destroy()
+    },
   }
 }
 

@@ -14,9 +14,7 @@ import { createResearchPack } from '../../tools/packs/research'
 import { createLiveResearch } from '../../tools/packs/research/live'
 import { createStudioPack } from '../../tools/packs/studio'
 import type { OpenCard } from '../../tools/packs/studio/deps'
-import { createTerminalPack } from '../../tools/packs/terminal'
 import { createVideoPack } from '../../tools/packs/video'
-import { createTerminal, terminalSupported } from '../../terminal'
 import { childEnv } from '../../claude/probe'
 import type { ChatLog } from '../ports'
 import { blockLines } from '../turn/transcript-lines'
@@ -35,17 +33,6 @@ const openCardOf =
     return undefined
   }
 
-/** The locked terminal, only where its lock can be trusted (spec 067, D26). */
-const terminalPack = (deps: HarnessDeps): PackDefinition[] => {
-  if (!terminalSupported(deps.platform ?? process.platform)) return []
-  const programs = async () => ({
-    node: process.execPath,
-    ffmpeg: await deps.modules.pathOf('ffmpeg'),
-    ffprobe: await deps.modules.pathOf('ffprobe'),
-  })
-  return [createTerminalPack(createTerminal({ programs }))]
-}
-
 /**
  * The default packs in `DEFAULT_PACK_IDS` order, built from their ports. Studio, creative and brand
  * packs are wired for real, and so are the audio engines (Chatterbox voices, Whisper, synth music from the installed
@@ -57,6 +44,8 @@ export function composePacks(
   memory: Pick<MemoryParts, 'store' | 'mode' | 'notices'>,
   app: PackDefinition,
   brandPorts: BrandPorts,
+  /** Absent where the terminal does not exist (spec 067). */
+  terminal?: PackDefinition,
 ): PackDefinition[] {
   const { host } = deps
   const studio = createStudioPack({
@@ -110,7 +99,7 @@ export function composePacks(
       announce: (ctx, event) => memory.notices.announce(ctx.session.id, event),
     }),
     motion,
-    ...terminalPack(deps),
+    ...(terminal ? [terminal] : []),
     app,
     ...(deps.extraPacks ?? []),
   ]

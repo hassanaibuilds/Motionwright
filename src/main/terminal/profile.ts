@@ -68,6 +68,10 @@ const PROTECTED = `/(${PROTECTED_FOLDERS.map(anyCase).join('|')})(/|$)`
  * The macOS sandbox profile of the locked terminal (spec 067, ADR 0033 point 3). It starts from "refuse
  * everything", so what is not named here is blocked: network, other programs, the keychain, the clipboard and
  * every other folder. The last matching rule wins, so the refusals at the end beat the allowances above them.
+ *
+ * Less obvious refusals: copying by clone would bring links along; protected names are refused in the temp
+ * folder too, or a folder holding them could be moved in; file flags and access lists could block "Go back";
+ * a command may stop only programs it started directly, so it cannot stop or freeze its own guard.
  */
 export function buildLockProfile({ projectDir, tempDir, programs }: LockPaths): string {
   const open = [projectDir, tempDir]
@@ -80,11 +84,10 @@ export function buildLockProfile({ projectDir, tempDir, programs }: LockPaths): 
 (deny default)
 (allow process-fork)
 (allow process-info* (target same-sandbox))
-(allow signal (target same-sandbox))
+(allow signal (target self) (target children))
+(allow signal (require-all (signal-number 0) (target same-sandbox)))
 (allow mach-task-name (target same-sandbox))
 (allow sysctl-read ${each('sysctl-name', SYSTEM_VALUES)} ${each('sysctl-name-prefix', SYSTEM_VALUE_PREFIXES)})
-(allow ipc-posix-sem)
-(allow ipc-posix-shm)
 (allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))
 (allow file-read-metadata ${each('literal', ['/etc', '/tmp', '/var', ...parents])})
 (allow file-read* ${each('literal', SYSTEM_FILES)} (subpath "/dev/fd"))
@@ -92,9 +95,12 @@ export function buildLockProfile({ projectDir, tempDir, programs }: LockPaths): 
 (allow file-write-data file-ioctl ${each('literal', ['/dev/null', '/dev/zero', '/dev/dtracehelper'])})
 (allow file-write* ${each('subpath', open)})
 (deny file-write* ${each('literal', open)})
-(deny file-write* (require-all (subpath ${quote(projectDir)}) (regex #"${PROTECTED}")))
+(deny file-write* (require-all (require-any ${each('subpath', open)}) (regex #"${PROTECTED}")))
 (deny file-write-create (require-not (require-any (vnode-type REGULAR-FILE) (vnode-type DIRECTORY))))
 (deny file-link)
+(deny file-clone)
 (deny file-write-setugid)
+(deny file-write-flags)
+(deny file-write-acl)
 `
 }

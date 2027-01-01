@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { startGuarded } from './guard'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createUndertaker } from './undertaker'
 import { createLockKit, runInKit, nap, running } from './lock-kit'
 import type { LockKit, RunOptions } from './lock-kit'
 
@@ -46,30 +47,24 @@ describe.runIf(process.platform === 'darwin')('running a command in the lock', (
     expect(running(`sleep ${nap(43)}`) + running(`sleep ${nap(44)}`)).toBe(0)
   })
 
-  it('notices a command that kills its own guard, and leaves nothing running', async () => {
-    const r = await run(`kill -9 $PPID; sleep ${nap(47)}`)
-    expect(r).toMatchObject({ code: undefined, stopped: 'lost' })
-    await sleep(100)
-    expect(running(`sleep ${nap(47)}`)).toBe(0)
-    expect(await run(`sleep ${nap(49)} & sleep 0.3; kill -9 -1`)).toMatchObject({ stopped: 'lost' })
-    await sleep(100)
-    expect(running(`sleep ${nap(49)}`)).toBe(0)
+  it('is ended by the undertaker when the app crashes', async () => {
+    const program = spawn('sleep', [nap(51)], { detached: true, stdio: 'ignore' })
+    const undertaker = createUndertaker()
+    undertaker.remember([1_000_000])
+    undertaker.remember([-(program.pid ?? 0)])
+    undertaker.input.end() // what a crash does
+    await once(program, 'exit')
+    expect(program.signalCode).toBe('SIGKILL')
   })
 
-  it('ends the command when the app itself goes away', async () => {
-    const guarded = startGuarded({
-      command: `sleep ${nap(51)} & sleep ${nap(51)}`,
-      profile: kit.profile,
-      cwd: kit.projectDir,
-      env: kit.env,
-      fileBytes: 1e6,
-      userProcesses: 2_000,
-      cpuSeconds: 60,
-    })
-    await vi.waitFor(() => expect(running(nap(51))).toBe(3), 5_000)
-    guarded.child.stdin?.destroy() // what a crash or a quit does
-    await guarded.closed
-    expect(running(nap(51))).toBe(0)
+  it('is left alone by the undertaker after a normal end', async () => {
+    const program = spawn('sleep', [nap(52)], { detached: true, stdio: 'ignore' })
+    const undertaker = createUndertaker()
+    undertaker.remember([-(program.pid ?? 0)])
+    undertaker.dismiss()
+    await sleep(400)
+    expect(program.signalCode).toBeNull()
+    program.kill()
   })
 
   it('leaves every other program alone', async () => {

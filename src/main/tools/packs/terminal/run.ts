@@ -43,7 +43,7 @@ const STOPPED: Record<StopReason, [what: string, fix: string]> = {
   disk: ['The disk is nearly full', 'Tell the user to free some disk space.'],
   output: ['It printed too much', 'Print less, or write the output to a file.'],
   cancelled: ['The turn was stopped', 'Wait for the user.'],
-  lost: ['It ended its own guard', 'Never stop programs by pattern or group; stop only your own.'],
+  lost: ['It could not be watched any more', 'Try something simpler once, then tell the user.'],
 }
 
 /** Shown with a stopped command, next to the reason. */
@@ -63,7 +63,7 @@ const settled = ({ code, output, stopped }: LockedResult): ToolOutcome => {
     : { status: 'ok', summary: `${head} The output is in detail.`, handles: [], detail: output }
 }
 
-export const createTerminalRun = (terminal: Terminal) =>
+export const createTerminalRun = (terminal: Pick<Terminal, 'run'>) =>
   defineTool({
     manifest: terminalRunManifest,
     input: TerminalRunInput,

@@ -24,5 +24,5 @@ export const DEFAULT_LIMITS: Limits = {
 export const DEFAULT_SECONDS = 60
 export const MAX_SECONDS = 300
 
-/** Why a command was stopped before it ended by itself. `lost` = its guard no longer answers. */
+/** Why a command was stopped before it ended by itself. `lost` = we cannot be sure it all ended. */
 export type StopReason = 'time' | 'memory' | 'processes' | 'disk' | 'output' | 'cancelled' | 'lost'

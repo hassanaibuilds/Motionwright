@@ -7,6 +7,7 @@ import type { Programs } from './programs'
 import { runLocked } from './run'
 import type { LockedResult } from './run'
 import { findLockProblem } from './self-test'
+import { makeReachable } from './tidy'
 
 export type { LockedResult } from './run'
 export type { StopReason } from './limits'
@@ -19,7 +20,11 @@ export type TerminalCommand = {
   signal: AbortSignal
 }
 
-export type Terminal = { run: (cmd: TerminalCommand) => Promise<LockedResult> }
+export type Terminal = {
+  run: (cmd: TerminalCommand) => Promise<LockedResult>
+  /** Ends every running command; for when the app quits. */
+  stop: () => Promise<void>
+}
 
 /** The lock does not hold on this computer, so nothing was run. */
 export class TerminalOffError extends Error {
@@ -44,6 +49,7 @@ async function withTempFolder<T>(use: (folder: string) => Promise<T>): Promise<T
   try {
     return await use(folder)
   } finally {
+    await makeReachable(folder).catch(() => undefined)
     await rm(folder, { recursive: true, force: true, maxRetries: 2 }).catch(() => undefined)
   }
 }
@@ -54,38 +60,48 @@ async function withTempFolder<T>(use: (folder: string) => Promise<T>): Promise<T
  */
 export function createTerminal({ programs, buildProfile = buildLockProfile }: Deps): Terminal {
   const last = new Map<string, Promise<unknown>>()
-  let proven: Promise<void> | undefined
+  const closing = new AbortController()
+  let proven: Promise<LockedResult | undefined> | undefined
 
   const runOnce = (cmd: TerminalCommand): Promise<LockedResult> =>
     withTempFolder(async (tempDir) => {
       const projectDir = await realpath(cmd.projectDir)
       const readable = await writeStarters(tempDir, await programs())
-      return runLocked({
+      const result = await runLocked({
         command: cmd.command,
         cwd: projectDir,
         profile: buildProfile({ projectDir, tempDir, programs: readable }),
         env: lockedEnv(tempDir),
         timeoutMs: cmd.timeoutMs,
-        signal: cmd.signal,
+        signal: AbortSignal.any([cmd.signal, closing.signal]),
       })
+      await makeReachable(projectDir)
+      return result
     })
 
-  const prove = (): Promise<void> =>
+  /** Settles with nothing when the lock holds, or with the limit that kept the test from finishing. */
+  const prove = (): Promise<LockedResult | undefined> =>
     withTempFolder(async (folder) => {
       const signal = new AbortController().signal
-      const problem = await findLockProblem(
-        (command, projectDir) => runOnce({ command, projectDir, timeoutMs: 15_000, signal }),
-        folder,
-      ).catch((e: unknown) => (e instanceof Error ? e.message : 'it did not run'))
+      const run = (command: string, projectDir: string) =>
+        runOnce({ command, projectDir, timeoutMs: 15_000, signal })
+      const { problem, cutShort } = await findLockProblem(run, folder).catch((e: unknown) => ({
+        problem: e instanceof Error ? e.message : 'it did not run',
+        cutShort: undefined,
+      }))
       if (problem) throw new TerminalOffError(problem)
+      return cutShort
     })
 
-  const ready = (): Promise<void> => {
-    proven ??= prove().catch((e: unknown) => {
-      proven = undefined
+  const ready = async (): Promise<LockedResult | undefined> => {
+    proven ??= prove()
+    const mine = proven
+    const cutShort = await mine.catch((e: unknown) => {
+      if (proven === mine) proven = undefined
       throw e
     })
-    return proven
+    if (cutShort && proven === mine) proven = undefined
+    return cutShort
   }
 
   return {
@@ -93,8 +109,8 @@ export function createTerminal({ programs, buildProfile = buildLockProfile }: De
       const turn = (last.get(cmd.projectDir) ?? Promise.resolve())
         .catch(() => undefined)
         .then(async () => {
-          await ready()
-          return runOnce(cmd)
+          const unready = await ready()
+          return unready ?? runOnce(cmd)
         })
       last.set(cmd.projectDir, turn)
       const forget = (): void => {
@@ -102,6 +118,10 @@ export function createTerminal({ programs, buildProfile = buildLockProfile }: De
       }
       turn.then(forget, forget)
       return turn
+    },
+    stop: async () => {
+      closing.abort()
+      await Promise.allSettled(last.values())
     },
   }
 }

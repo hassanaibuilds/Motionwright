@@ -7,6 +7,7 @@ import type { Limits, StopReason } from './limits'
 import { createOutputTail } from './output-tail'
 import type { OutputTail } from './output-tail'
 import { listProcesses } from './processes'
+import { createUndertaker } from './undertaker'
 import { createWatch } from './watch'
 
 export type LockedCommand = {
@@ -65,7 +66,9 @@ export async function runLocked(cmd: LockedCommand): Promise<LockedResult> {
   })
   const tail = createOutputTail()
   const done = new AbortController()
-  const watch = createWatch(guarded, before, limits, cmd.cwd)
+  const undertaker = createUndertaker()
+  undertaker.remember(guarded.groups().map((id) => -id))
+  const watch = createWatch(guarded, before, limits, cmd.cwd, undertaker)
   const stopped = stopSignal(cmd, guarded, tail, limits.outputBytes, done.signal)
   const watching = watch.untilBroken(done.signal)
   try {
@@ -76,12 +79,15 @@ export async function runLocked(cmd: LockedCommand): Promise<LockedResult> {
     ])
     done.abort()
     await watching // the helper takes one question at a time
-    await watch.sweep()
+    const clean = await watch.sweep()
     guarded.end()
     await Promise.race([guarded.closed, sleep(CLOSE_MS)])
-    return { ...end, output: tail.text() }
+    const sure = clean ? end : { code: undefined, stopped: 'lost' as const }
+    return { ...sure, output: tail.text() }
   } finally {
     done.abort()
     guarded.end()
+    guarded.release()
+    undertaker.dismiss()
   }
 }

@@ -17,6 +17,7 @@ import { composeHandlerSet } from './handlers'
 import { composeJobs } from './jobs'
 import { composeMemory } from './memory'
 import { composePacks } from './packs'
+import { composeTerminal } from './terminal'
 import { composeTools } from './tools'
 import { composeTurns } from './turns'
 import type { HarnessDeps } from './types'
@@ -43,7 +44,8 @@ export async function createHarness(deps: HarnessDeps) {
     if (!assetsRef.current) throw new Error('The element library is not ready yet.')
     return assetsRef.current.elementService
   })
-  const packs = composePacks(deps, core, memory, appControl.pack, fonts.brandPorts)
+  const { pack: terminal, stop: stopTerminal } = composeTerminal(deps)
+  const packs = composePacks(deps, core, memory, appControl.pack, fonts.brandPorts, terminal)
   // The queue needs the outputs built in assets; assets read the queue only when called.
   const queueRef: { current?: ReturnType<typeof composeJobs> } = {}
   const lateQueue = () => {
@@ -134,6 +136,7 @@ export async function createHarness(deps: HarnessDeps) {
       autoResume?.stop()
       autoRetry.stop()
       stopBusy?.()
+      await stopTerminal()
       await dictation?.stop()
       await queue.shutdown()
       await tools.platform.server.close()
