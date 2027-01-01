@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { projectDir } from '../../project/paths'
 import { describe, expect, it } from 'vitest'
 import type { ChatBlock } from '@shared/chat-blocks'
 import { createFakeEngine } from '../../engine/fake'
@@ -25,7 +26,7 @@ describe('turn runner lifecycle', () => {
     const turn = engine.turns[0]
     expect(turn?.prompt).toContain('make a logo')
     expect(turn?.bearings).toContain('Logo for Acme')
-    expect(turn?.workingDir).toBe(rig.deps.sessionDir(s.id))
+    expect(turn?.workingDir).toBe(projectDir(rig.deps.sessionDir(s.id)))
     expect(turn?.engineSessionId).toBeUndefined()
     expect(turn?.newEngineSessionId).toEqual(expect.any(String))
     expect(turn?.mcp).toMatchObject({ serverName: 'motionwright', token: 'token-1' })

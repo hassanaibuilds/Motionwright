@@ -8,6 +8,7 @@ import type { TurnDeps } from './types'
 import type { TurnOutcome } from './end-status'
 import { batchPrompt } from './batch-prompt'
 import type { Batch } from './batch-prompt'
+import { ensureProjectDir } from '../../project/paths'
 import { runEngine } from './run-engine'
 import { recordBatch } from './record-batch'
 import { createStreamBlocks } from './stream-blocks'
@@ -101,10 +102,11 @@ export async function runTurn(
       const { serverName, url, token, allowedTools } = endpoint
       const input = { prompt: prompt.text, images: prompt.images, systemPrompt, bearings, signal }
       const mcp = { serverName, url, token, allowedTools }
+      const workingDir = await ensureProjectDir(deps.sessionDir(sessionId))
       const r = await runEngine({
         session,
         engine: deps.engineFor(session),
-        input: { ...input, workingDir: deps.sessionDir(sessionId), mcp },
+        input: { ...input, workingDir, mcp },
         before,
         blocks,
         writer,

@@ -35,7 +35,7 @@ export type EngineTurnInput = {
    * failed first turn still leaves a session to continue. Ignored when `engineSessionId` is set.
    */
   newEngineSessionId?: string
-  /** The session folder; stays the same so the engine can resume. */
+  /** The project folder, the only one the engine may read and edit (ADR 0033); stays the same so it can resume. */
   workingDir: string
   mcp: McpEndpoint
   signal: AbortSignal

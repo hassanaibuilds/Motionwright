@@ -85,7 +85,7 @@ Terminal, browser, timeline, checks, reviewer, variants. Undoing only one older 
 
 Each is one commit with tests; `pnpm check` passes after each.
 
-- [ ] 1. Real-CLI test of the file limits (`MW_REAL_CLAUDE`), then the new argv
+- [x] 1. Real-CLI test of the file limits (`MW_REAL_CLAUDE`), then the new argv
 - [ ] 2. Project record: schemas, create, seed old chats, run the engine in the folder, refresh pinned rules
 - [ ] 3. Bearings from the record; chat search tool; replace `studio_update_brief` and `studio_note` with file edits (tombstones)
 - [ ] 4. Restore store: take, compare, restore

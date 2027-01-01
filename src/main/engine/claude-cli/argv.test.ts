@@ -33,9 +33,10 @@ describe('claude-cli argv', () => {
     expect(a).toContain('--include-partial-messages')
   })
 
-  it('AC-2 switches built-in tools, settings and slash commands off and uses only our MCP config', () => {
+  it('AC-2 allows only the file tools, no settings or slash commands, and only our MCP config', () => {
     const a = buildArgv(base)
-    expect(after(a, '--tools')).toBe('')
+    expect(after(a, '--tools')).toBe('Read,Edit,Write,Glob,Grep')
+    expect(a).toContain('--restricted')
     expect(after(a, '--permission-mode')).toBe('dontAsk')
     expect(after(a, '--setting-sources')).toBe('')
     expect(a).toContain('--disable-slash-commands')
@@ -54,19 +55,30 @@ describe('claude-cli argv', () => {
     const a = buildArgv(base)
     const allowed = (after(a, '--allowedTools') ?? '').split(/[ ,]+/).filter(Boolean)
     expect(allowed).toEqual([
+      'Edit(./**)',
       'mcp__motionwright__studio_ask',
       'mcp__motionwright__tools_find',
       'mcp__motionwright__video_render',
     ])
-    expect(a.join(' ')).not.toContain('*')
+    expect(allowed.filter((t) => t.startsWith('mcp__')).join()).not.toContain('*')
   })
 
   it('AC-3 qualifies a tool name with the server', () => {
     expect(qualifiedToolName('motionwright', 'logo_make')).toBe('mcp__motionwright__logo_make')
   })
 
-  it('AC-3 denies shell, file, web and agent built-ins explicitly', () => {
+  it('AC-3 denies shell, web and agent built-ins explicitly', () => {
     const denied = after(buildArgv(base), '--disallowedTools') ?? ''
     for (const t of DENIED_BUILTIN_TOOLS) expect(denied).toContain(t)
+    expect(denied).toContain('Bash')
+  })
+
+  it('spec 066 never approves a file tool without a folder, and keeps media and renders off limits', () => {
+    const a = buildArgv(base)
+    const allowed = (after(a, '--allowedTools') ?? '').split(',')
+    for (const t of ['Read', 'Edit', 'Write']) expect(allowed).not.toContain(t)
+    const denied = (after(a, '--disallowedTools') ?? '').split(',')
+    for (const r of ['Edit(./**/*.mp4)', 'Edit(./**/*.woff2)', 'Edit(./**/renders/**)'])
+      expect(denied).toContain(r)
   })
 })

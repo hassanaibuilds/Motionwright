@@ -39,3 +39,14 @@ describe('spec 048 tool labels', () => {
     expect(toolDetail('video_create', { text: 'secret script' })).toBeUndefined()
   })
 })
+
+describe('file tools (spec 066)', () => {
+  it('labels them plainly and shows the path inside the project folder only', () => {
+    expect(toolLabel('Edit')).toBe('Editing a file')
+    const home = '/Users/me/data/sessions/1/work/video/launch/index.html'
+    expect(toolDetail('Edit', { file_path: home, new_string: 'x' })).toBe('video/launch/index.html')
+    expect(toolDetail('Read', { file_path: '/Users/me/secret/a.txt' })).toBe('a.txt')
+    expect(toolDetail('Read', { file_path: 'DIRECTION.md' })).toBe('DIRECTION.md')
+    expect(toolDetail('Grep', { pattern: 'headline' })).toBe('headline')
+  })
+})

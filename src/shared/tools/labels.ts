@@ -11,6 +11,23 @@ export const DISCOVERY_LABELS: Readonly<Record<string, string>> = {
   tools_run: 'Running a tool',
 }
 
+/** Labels for the engine's own file tools (spec 066). */
+export const FILE_LABELS: Readonly<Record<string, string>> = {
+  Read: 'Reading a file',
+  Edit: 'Editing a file',
+  Write: 'Writing a file',
+  Glob: 'Looking for files',
+  Grep: 'Searching in files',
+}
+
+/** A path inside the project folder without the folder itself; only the name for any other path. */
+const shortPath = (path: string): string => {
+  const clean = path.replace(/\\/g, '/')
+  const at = clean.indexOf('/work/')
+  if (at >= 0) return clean.slice(at + '/work/'.length)
+  return /^(\/|[a-z]:)/i.test(clean) ? (clean.split('/').at(-1) ?? clean) : clean
+}
+
 export type LabelMap = Readonly<Record<string, string>>
 
 const DETAIL_MAX = 160
@@ -44,7 +61,7 @@ export function toolLabel(name: string, input?: unknown, labels?: LabelMap): str
   const n = stripMcpPrefix(name)
   const run = n === 'tools_run' ? inner(input) : undefined
   if (run) return toolLabel(run.name, run.input, labels)
-  return labels?.[n] ?? DISCOVERY_LABELS[n] ?? words(n)
+  return labels?.[n] ?? DISCOVERY_LABELS[n] ?? FILE_LABELS[n] ?? words(n)
 }
 
 /** One short line about a call's input: a query, an address or a file count; never content. At most 160 chars. */
@@ -58,6 +75,9 @@ export function toolDetail(name: string, input: unknown): string | undefined {
   if (!o) return undefined
   const line = text(o['query']) ?? text(o['url'])
   if (line) return line.slice(0, DETAIL_MAX)
+  const file = text(o['file_path'])
+  if (file) return shortPath(file).slice(0, DETAIL_MAX)
+  if (FILE_LABELS[n]) return text(o['pattern'])?.slice(0, DETAIL_MAX)
   const files = o['files']
   if (Array.isArray(files)) return `${files.length} file${files.length === 1 ? '' : 's'}`
   const names = o['names']

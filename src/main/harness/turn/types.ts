@@ -12,7 +12,7 @@ export type TurnPrompt = Parameters<TurnRunner['send']>[1]
 
 export type TurnDeps = {
   sessions: SessionStore
-  /** `<data>/sessions/<id>` (the engine's working folder and the system prompt snapshot's home). */
+  /** `<data>/sessions/<id>` (home of the system prompt snapshot; the engine works in its `work` folder). */
   sessionDir: (sessionId: string) => string
   /** Kernel port, implemented by W4 on `chat.ndjson`; streaming text uses `transient` patches. */
   chat: ChatLog

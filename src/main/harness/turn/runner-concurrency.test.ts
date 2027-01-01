@@ -1,3 +1,4 @@
+import { projectDir } from '../../project/paths'
 import { describe, expect, it } from 'vitest'
 import { tick, until } from './test-fakes'
 import type { RecordingBus } from './test-fakes'
@@ -30,10 +31,10 @@ describe('turn concurrency', () => {
     })
     gated.finish()
     await until(() => gated.turns.length === 2)
-    expect(gated.turns[1]?.workingDir).toBe(rig.deps.sessionDir(b.id))
+    expect(gated.turns[1]?.workingDir).toBe(projectDir(rig.deps.sessionDir(b.id)))
     gated.finish()
     await until(() => gated.turns.length === 3)
-    expect(gated.turns[2]?.workingDir).toBe(rig.deps.sessionDir(c.id))
+    expect(gated.turns[2]?.workingDir).toBe(projectDir(rig.deps.sessionDir(c.id)))
     gated.finish()
     await rig.runner.idle(c.id)
   })
@@ -75,10 +76,10 @@ describe('turn concurrency', () => {
     await until(() => hasStatus(rig.bus, c.id)) // c is past its quick steps while b is still slow
     gated.finish()
     await until(() => gated.turns.length === 2)
-    expect(gated.turns[1]?.workingDir).toBe(rig.deps.sessionDir(b.id))
+    expect(gated.turns[1]?.workingDir).toBe(projectDir(rig.deps.sessionDir(b.id)))
     gated.finish()
     await until(() => gated.turns.length === 3)
-    expect(gated.turns[2]?.workingDir).toBe(rig.deps.sessionDir(c.id))
+    expect(gated.turns[2]?.workingDir).toBe(projectDir(rig.deps.sessionDir(c.id)))
     gated.finish()
     await rig.runner.idle(c.id)
   })
