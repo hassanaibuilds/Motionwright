@@ -8,10 +8,10 @@ export const AGENT_PROFILES = ['main'] as const
 
 /**
  * File inside the session folder that pins the system prompt for the session's lifetime. The number goes up
- * when the rules change in a way older chats need too (2: the agent edits files itself, spec 066); those
+ * when the rules change in a way older chats need too (2: the agent edits files itself, spec 066; 3: the locked terminal, spec 067); those
  * chats then get the new rules on their next turn, and the old file is left unused.
  */
-export const SYSTEM_PROMPT_FILE = 'system-prompt.2.md'
+export const SYSTEM_PROMPT_FILE = 'system-prompt.3.md'
 
 /**
  * The fixed system prompt (spec 047 AC-12): `harnessRules()`, a blank line, a "Tool packs" heading and

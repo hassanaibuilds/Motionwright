@@ -64,7 +64,8 @@ export function toolLabel(name: string, input?: unknown, labels?: LabelMap): str
   return labels?.[n] ?? DISCOVERY_LABELS[n] ?? FILE_LABELS[n] ?? words(n)
 }
 
-/** One short line about a call's input: a query, an address or a file count; never content. At most 160 chars. */
+/** One short line about a call's input: a query, an address, a file count or a command's
+ * first line; never content. At most 160 chars. */
 export function toolDetail(name: string, input: unknown): string | undefined {
   const n = stripMcpPrefix(name)
   if (n === 'tools_run') {
@@ -73,6 +74,7 @@ export function toolDetail(name: string, input: unknown): string | undefined {
   }
   const o = asRecord(input)
   if (!o) return undefined
+  if (n === 'terminal_run') return text(o['command'])?.trim().split('\n')[0]?.slice(0, DETAIL_MAX)
   const line = text(o['query']) ?? text(o['url'])
   if (line) return line.slice(0, DETAIL_MAX)
   const file = text(o['file_path'])

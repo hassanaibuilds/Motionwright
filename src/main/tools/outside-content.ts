@@ -1,7 +1,8 @@
 import type { ChatBlock } from '@shared/chat-blocks'
 
-/** Tools whose results come from outside the app: web pages, brand sites, files the agent opened. */
-const OUTSIDE = /^(research_|brand_create$|Read$|Glob$|Grep$|WebFetch$|WebSearch$|NotebookRead$)/
+/** Tools whose results come from outside the app: web pages, brand sites, files the agent opened (a command can too). */
+const OUTSIDE =
+  /^(research_|brand_create$|Read$|Glob$|Grep$|terminal_run$|WebFetch$|WebSearch$|NotebookRead$)/
 
 /**
  * True when the current turn (the blocks after the last `turn` block) already called a research or

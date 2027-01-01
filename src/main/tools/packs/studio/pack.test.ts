@@ -17,6 +17,7 @@ const FIXED_CORE = [
   'memory_save',
   'memory_forget',
   'memory_read',
+  'terminal_run',
 ]
 import { liveStudioDeps } from './deps'
 import { PlatformRules } from './platform-rules'

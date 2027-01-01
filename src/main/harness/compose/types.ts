@@ -56,6 +56,8 @@ export type HarnessDeps = {
   host: CreativeHost
   native: Native
   appInfo: () => AppInfo
+  /** Decides what exists on this computer, such as the terminal (spec 067); `process.platform` when absent. */
+  platform?: string
   log: (message: string, error?: unknown) => void
   now?: () => number
   newId?: () => string

@@ -50,3 +50,12 @@ describe('file tools (spec 066)', () => {
     expect(toolDetail('Grep', { pattern: 'headline' })).toBe('headline')
   })
 })
+
+describe('locked terminal (spec 067)', () => {
+  it('shows the first line of the command', () => {
+    expect(toolDetail('mcp__motionwright__terminal_run', { command: '\nnode check.js\nls' })).toBe(
+      'node check.js',
+    )
+    expect(toolDetail('terminal_run', {})).toBeUndefined()
+  })
+})

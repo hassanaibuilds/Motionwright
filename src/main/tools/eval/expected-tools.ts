@@ -58,7 +58,7 @@ export const EXPECTED_TOOLS = {
   ],
 } as const
 
-/** Core tools of the packs; with the 3 discovery tools the fixed core set is 11 of MAX_CORE_TOOLS (12). */
+/** Core tools of the packs; with the 3 discovery tools the fixed core set is all 12 of MAX_CORE_TOOLS (12). */
 export const EXPECTED_CORE_TOOLS = [
   'studio_ask_questions',
   'studio_show_plan',
@@ -68,6 +68,7 @@ export const EXPECTED_CORE_TOOLS = [
   'memory_save',
   'memory_forget',
   'memory_read',
+  'terminal_run',
 ] as const
 
 export type ExpectedTool = (typeof EXPECTED_TOOLS)[keyof typeof EXPECTED_TOOLS][number]

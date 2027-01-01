@@ -10,6 +10,7 @@ import { pack as memory } from './packs/memory'
 import { pack as motion } from './packs/motion'
 import { pack as research } from './packs/research'
 import { pack as studio } from './packs/studio'
+import { pack as terminal } from './packs/terminal'
 import { pack as video } from './packs/video'
 import type { JobRunner, PackDefinition, ToolDefinition } from './types'
 
@@ -30,6 +31,7 @@ export const DEFAULT_PACK_IDS = [
   'research',
   'memory',
   'motion',
+  'terminal',
   'app',
 ] as const
 
@@ -103,5 +105,18 @@ export function createRegistry(
 
 /** The real packs, in DEFAULT_PACK_IDS order. */
 export function loadDefaultPacks(): PackDefinition[] {
-  return [studio, jobs, video, imageDesign, logo, brandKit, audio, research, memory, motion, app]
+  return [
+    studio,
+    jobs,
+    video,
+    imageDesign,
+    logo,
+    brandKit,
+    audio,
+    research,
+    memory,
+    motion,
+    terminal,
+    app,
+  ]
 }
