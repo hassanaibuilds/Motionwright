@@ -25,6 +25,8 @@ export type Native = {
   imageTools: ImageTools
   saveFile: SaveDialog
   chooseFolder: FolderDialog
+  /** Shows a folder in Finder or Explorer. */
+  openFolder: (path: string) => Promise<void>
   /** Save dialog for the storage export zip; undefined when cancelled. */
   exportTarget: () => Promise<string | undefined>
   /** Open dialog for elements of this kind (several files). */

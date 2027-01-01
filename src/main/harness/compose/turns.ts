@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { projectHandlers } from '../../ipc/harness/handlers/project'
+import { createGoBack } from '../../project/go-back'
 import { createRestoreStore } from '../../project/restore/store'
 import { createTurnFiles } from '../../project/turn-files'
 import { brandSummary } from '../../tools/packs/brand-kit/store'
@@ -90,6 +92,23 @@ export function composeTurns(
     now,
     newId,
   })
+  const goBack = createGoBack({
+    restore,
+    sessionDir,
+    sessions: core.store,
+    jobs: queue,
+    runner,
+    autoRetry,
+    chat: core.chat,
+    now,
+    newId,
+  })
+  const project = projectHandlers({
+    goBack,
+    sessions: core.store,
+    sessionDir,
+    openFolder: deps.native.openFolder,
+  })
   const startResume = (bootedAt?: number) =>
     startAutoResume({
       jobs: queue,
@@ -100,5 +119,5 @@ export function composeTurns(
       newId,
       bootedAt,
     })
-  return { runner, startResume, autoRetry, pauser, files, restore }
+  return { runner, startResume, autoRetry, pauser, files, project }
 }

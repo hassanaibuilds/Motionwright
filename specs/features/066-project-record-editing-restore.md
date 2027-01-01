@@ -90,7 +90,7 @@ Each is one commit with tests; `pnpm check` passes after each.
 - [x] 3. Bearings from the record; chat search tool; replace `studio_update_brief` and `studio_note` with file edits (tombstones)
 - [x] 4. Restore store: take, compare, restore
 - [x] 5. Take a point each turn; `changes` block; hand-edit notice
-- [ ] 6. "Go back" and "Open project folder": IPC and UI
+- [x] 6. "Go back" and "Open project folder": IPC and UI
 - [ ] 7. Finished-work and decisions checks
 - [ ] 8. Memory wipe and restart scenarios; user guide, glossary, notices
 

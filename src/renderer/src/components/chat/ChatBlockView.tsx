@@ -42,6 +42,8 @@ export type BlockRenderers = {
 export type BlockViewProps = BlockRenderers & {
   block: ChatBlock
   isLast: boolean
+  /** A turn runs: nothing may be put back now. */
+  isRunning?: boolean
   /** `outputs:get` results by outputId, fetched by the chat hook; undefined while loading. */
   outputs?: Readonly<Record<string, OutputDetail | null | undefined>>
   /** Sent or Delivered, set on the newest user message only (AC-1). */
@@ -50,7 +52,7 @@ export type BlockViewProps = BlockRenderers & {
   onOpenOutput?: (block: Of<'output'>) => void
   /** Set while the questions sheet is closed: reopens it from the open questions line. */
   onOpenQuestions?: () => void
-} & Pick<ChatActions, 'onSend' | 'onRetry' | 'onCancelWait'>
+} & Pick<ChatActions, 'onSend' | 'onRetry' | 'onCancelWait' | 'onGoBack'>
 
 function Body(props: BlockViewProps): ReactNode {
   const { block, onSend } = props
@@ -161,7 +163,7 @@ function Body(props: BlockViewProps): ReactNode {
         />
       )
     case 'changes':
-      return <ChangesCard block={block} />
+      return <ChangesCard block={block} isBusy={props.isRunning} onGoBack={props.onGoBack} />
     case 'error':
       return (
         <Card variant="red">

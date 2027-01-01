@@ -21,6 +21,8 @@ export type ChatActions = {
   onRetry: () => void
   /** Cancels a "waiting to carry on" notice (spec 054). */
   onCancelWait?: (token: string) => void
+  /** Puts the project files back to this restore point (spec 066). */
+  onGoBack?: (pointId: string) => void
 }
 
 type Props = ChatActions & {
@@ -66,6 +68,7 @@ export function ChatView(props: Props): ReactNode {
                 onSend={props.onSend}
                 onRetry={props.onRetry}
                 onCancelWait={props.onCancelWait}
+                onGoBack={props.onGoBack}
                 onOpenQuestions={asking && !showSheet ? () => setHiddenSheet(null) : undefined}
                 onOpenOutput={(b) =>
                   setPreview({

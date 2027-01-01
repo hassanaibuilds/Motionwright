@@ -57,6 +57,11 @@ export type TurnRunnerService = TurnRunner & {
    * a running turn of the same session and is delivered together with messages waiting then.
    */
   resume: (sessionId: string, prompt: string, note: string) => Promise<void>
+  /**
+   * Runs `work` while no turn of this session can start ("one writer", spec 066); refused while a turn runs.
+   * Messages sent meanwhile wait and are delivered right after.
+   */
+  hold: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>
   /** Called after each turn of a session ended (any outcome). */
   onTurnEnd: (listener: (sessionId: string) => void) => () => void
 }

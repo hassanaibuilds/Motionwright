@@ -5,13 +5,14 @@ import { createToolLabeler } from './tool-label'
 import type { TurnDeps, TurnRunnerService } from './types'
 import type { Batch } from './batch-prompt'
 import { runTurn, type TurnEnv } from './run-turn'
+import { createHold } from './hold'
 import { createRetry } from './retry'
 import { finishLoop } from './loop-end'
 
 export { RETRY_NOTE, STEER_NOTE } from './batch-prompt'
 export { NOTHING_TO_RETRY, TURN_RUNNING } from './retry'
 
-type Live = { ctrl?: AbortController; cancelled: boolean; idle: (() => void)[] }
+export type Live = { ctrl?: AbortController; cancelled: boolean; idle: (() => void)[] }
 
 /**
  * The turn runner (ADR 0020, 0022, 0023; spec 047 AC-16..AC-28, AC-34..AC-36, AC-38..AC-42). Per session at
@@ -22,8 +23,7 @@ type Live = { ctrl?: AbortController; cancelled: boolean; idle: (() => void)[] }
  *
  * `send` resolves once the message is accepted, never when the turn ends (`idle` waits). While busy, `queue`
  * waits in the inbox and `interrupt` aborts the running turn so the next one starts with `STEER_NOTE`.
- * `cancel` aborts the turn (or its slot wait) and clears the inbox; `retry` is in `retry.ts`. Every turn
- * continues the session's saved engine session (`run-engine.ts`).
+ * `cancel` aborts the turn (or its slot wait) and clears the inbox. Every turn continues the saved engine session.
  */
 export const createTurnRunner = (deps: TurnDeps): TurnRunnerService => {
   const live = new Map<string, Live>()
@@ -134,6 +134,7 @@ export const createTurnRunner = (deps: TurnDeps): TurnRunnerService => {
     },
     cancelQueued: async (sessionId, queuedId) => void inbox.cancel(sessionId, queuedId),
     retry,
+    hold: createHold({ live, take: (id) => inbox.take(id), start }),
     isRunning: (sessionId) => running.has(sessionId),
     idle: (sessionId) =>
       new Promise<void>((resolve) => {

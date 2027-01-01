@@ -67,7 +67,7 @@ export async function createHarness(deps: HarnessDeps) {
     stop: control('stop'),
   }
   const tools = await composeTools(deps, core, assets, queue, packs, memory, sessionControl)
-  const { runner, startResume, autoRetry, pauser, files } = composeTurns(
+  const { runner, startResume, autoRetry, pauser, files, project } = composeTurns(
     deps,
     core,
     assets,
@@ -90,7 +90,7 @@ export async function createHarness(deps: HarnessDeps) {
     memory,
     { autoRetry, pauser },
     { brand, fonts },
-    [appControl.handlers, dictationHandlers(dictation?.service), extras.handlers],
+    [project, appControl.handlers, dictationHandlers(dictation?.service), extras.handlers],
   )
   appControl.bind(set.handlers)
 

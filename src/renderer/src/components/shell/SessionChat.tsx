@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Stack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
@@ -21,6 +22,9 @@ export function SessionChat({ sessionId, status, elements }: Props): ReactNode {
     <ChatSessionContext value={sessionId}>
       <Stack gap={3} height="100%">
         <ChatMemoryToggle sessionId={sessionId} />
+        <Stack direction="horizontal" justify="end">
+          <Button label="Open project folder" variant="ghost" size="sm" onClick={chat.openFolder} />
+        </Stack>
         <PauseButton
           status={chat.state?.status ?? status}
           onPause={chat.pause}
@@ -41,6 +45,7 @@ export function SessionChat({ sessionId, status, elements }: Props): ReactNode {
             onCancelQueued={chat.cancelQueued}
             onRetry={chat.retry}
             onCancelWait={chat.cancelWait}
+            onGoBack={chat.goBack}
           />
         ) : (
           !chat.error && <Text type="supporting">Opening the chat…</Text>

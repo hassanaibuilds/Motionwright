@@ -10,6 +10,7 @@ import { fontsContract } from './contract-fonts'
 import { jobsContract } from './contract-jobs'
 import { memoryContract } from './contract-memory'
 import { outputsContract } from './contract-outputs'
+import { projectContract } from './contract-project'
 import { sessionsContract } from './contract-sessions'
 import { toolsContract } from './contract-tools'
 import { harnessEvents } from './events'
@@ -26,6 +27,7 @@ export const harnessContract = {
   ...toolsContract,
   ...jobsContract,
   ...outputsContract,
+  ...projectContract,
   ...elementsContract,
   ...brandContract,
   ...fontsContract,

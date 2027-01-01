@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, nativeImage } from 'electron'
+import { BrowserWindow, dialog, nativeImage, shell } from 'electron'
 import type { NativeImage, OpenDialogOptions } from 'electron'
 import { z } from 'zod'
 import type { ElementKind } from '@shared/elements'
@@ -101,6 +101,10 @@ export const createNative = (
     return r.canceled ? undefined : r.filePath
   },
   chooseFolder: async () => (await open({ properties: ['openDirectory', 'createDirectory'] }))[0],
+  openFolder: async (path) => {
+    const problem = await shell.openPath(path)
+    if (problem) throw new Error(`The folder could not be opened: ${problem}`)
+  },
   exportTarget: async () => {
     const r = await dialog.showSaveDialog({
       defaultPath: 'Motionwright backup.zip',
