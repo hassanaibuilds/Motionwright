@@ -1,11 +1,22 @@
 # Motionwright harness architecture
 
-Status: Accepted 2026-12-11 · PRD: `docs/PRD.md` · ADRs 0020–0023 · Build: `docs/BUILD-PLAN.md`
+Status: creator harness accepted 2026-12-11 and built; **director harness** decided 2027-01-02, not built yet · PRD: `docs/PRD.md` · ADRs 0020–0023, 0033–0036 · Build: `docs/BUILD-PLAN.md`
 Sources: `docs/research/harness-*.md`, `tool-context-management.md`.
 
 ## Principle
 
 The **harness** owns everything product-specific; the **engine** (Claude CLI, later others) only runs a turn. No engine-specific code outside `src/main/engine/<id>/`.
+
+## Director harness (decided, being built)
+
+The agent leads: no fixed list of steps. Three things are fixed: it edits only inside the project folder, every final video goes through the quality gate, and the user has the final say. Parts below marked **today** describe the code until the matching slice (spec 065) ships.
+
+| Area | Today | Target | ADR |
+| --- | --- | --- | --- |
+| Agent access | App tools only (`--tools ''`) | Also file tools limited to the project folder, then a locked terminal and a browser | 0033 |
+| Undo | Output versions only | Restore point before every turn that can edit | 0033 |
+| Memory of the work | Bearings from `session.json`, cut at 6,000 characters | Project record files; direction and decisions never cut | 0034 |
+| Checks | Report only, 6 small frames, 3 passes | Quality gate (Broken, Generic), frames chosen by event, independent reviewer | 0035 |
 
 ## Components
 
@@ -34,10 +45,10 @@ The cross-cutting schemas and ports are listed in `docs/BUILD-PLAN.md` (Kernel).
 
 ## Key flows
 
-- **Turn:** user msg → TurnRunner injects bearings from `session.json` (not chat history, survives compaction) → engine streams → normalised items (thread → turn → item: start/delta/complete) → UI.
+- **Turn:** user msg → TurnRunner injects bearings → engine streams → normalised items (thread → turn → item: start/delta/complete) → UI. **Today** bearings come from `session.json` (not chat history, survives compaction); **target:** a restore point is taken first, and bearings point at the project record files (ADR 0034).
 - **Tool loading:** a session starts with core tools (≤ 10) + discovery tools. Agent calls `tools_find(query)` → short cards → `tools_load(names)` (returns the pack skill on first load); loaded tools are listed from the next turn, `tools_run` covers the current turn. Core tools and system prompt fixed per session (cache-safe).
 - **Long jobs:** a tool enqueues and returns `{jobId, position}` immediately; the agent ends its turn. On completion the harness sends a `<background-result>` message that resumes the session (`--resume`). Jobs persist; those running at a crash become `interrupted`. Per-session pending cap.
-- **Verify loop:** creative tools return handles + small previews. `verify_*` tools run code checks (overflow, safe area, contrast, timing, brand palette) then return a contact sheet. Capped at 3 passes.
+- **Verify loop (today, replaced by ADR 0035):** creative tools return handles + small previews. `verify_*` tools run code checks (overflow, safe area, contrast, timing, brand palette) then return a contact sheet. Capped at 3 passes. **Target:** quality gate with four results, one fix round and one re-check by an independent reviewer.
 - **Queue UX:** bottom-bar button → sheet listing every job: session, step, status. Sessions show one status set: working · needs you · done · failed · idle (Orca model). Stale "working" resets on boot.
 - **Messages mid-turn:** "steer now" vs "queue for later" (exists today).
 
@@ -51,7 +62,7 @@ The cross-cutting schemas and ports are listed in `docs/BUILD-PLAN.md` (Kernel).
 | Catalog search | MiniSearch (MIT) |
 | Queue | New lane queue in `src/main/jobs/` (W3), porting process code from the old `render/queue.ts` via `git show main:`; p-queue (MIT) optional |
 | Storage | JSONL + JSON files (ADR 0002); no native SQLite |
-| Compaction | Engine's own; our state lives in `session.json` |
+| Compaction | Engine's own; **today** our state lives in `session.json`, **target** also in the project record files (ADR 0034) |
 | Not allowed | `@anthropic-ai/claude-agent-sdk` (proprietary, needs ADR 0005 approval); Mastra/LangGraph in main; AGPL apps (ideas only) |
 
 ## Decisions (accepted 2026-12-10; user said to take the recommended option where unanswered)
@@ -60,5 +71,5 @@ The cross-cutting schemas and ports are listed in `docs/BUILD-PLAN.md` (Kernel).
 2. Jobs the agent is waiting on auto-resume the session; others mark it "needs you".
 3. ACP adapter is deferred until a second engine is added.
 4. Max 3 concurrent agent turns across sessions (setting).
-5. Brand palette/fonts enforced by verify tools; the rest of the kit is advisory.
+5. Brand palette/fonts enforced by verify tools (the gate, ADR 0035, builds on them); the rest of the kit is advisory.
 6. All jobs persist; only remote (paid) jobs are re-polled after restart.
