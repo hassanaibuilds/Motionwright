@@ -22,7 +22,7 @@ Source of truth: `docs/research/director-harness-rnd.md` (Parts 3 to 7, 13 to 16
 | # | Slice (spec) | The owner can see | Tests (R&D Part 16) |
 | --- | --- | --- | --- |
 | 1 | Project record, file editing, restore points (**066**) | The agent edits files; "Go back" undoes a turn | 5, 6, 7, 8 |
-| 2 | Locked terminal, macOS then a Windows test | A script runs; an escape attempt is blocked | 12 |
+| 2 | Locked terminal, macOS then a Windows test (**067**) | A script runs; an escape attempt is blocked | 12 |
 | 3 | Director guide, timeline file, frames chosen by event | The agent shows the right moments of its own video | 10 |
 | 4 | Good and bad example sets, calibrated checks, quality gate, mistake recording | A video is passed, failed, needs a look or not measured | 1, 2 |
 | 5 | Independent reviewer and one fix round | A review with times and reasons; "Not passed" when it still fails | 1 |
@@ -41,7 +41,8 @@ Slice 6 is new compared with the suggested list: Part 15 puts browser access in 
 | One writer per project folder (the reviewer reads only) | 1, 5 |
 | Terminal as a way to be tricked; Windows | 2 |
 | Right-to-left and non-Latin fonts: glyph check, fonts inside the project, licence saved | 3, 4 |
-| Flashing limit, contrast, captions; calibrated limits; no long explainer reference yet | 4 |
+| Flashing limit, contrast, captions; calibrated limits | 4 |
+| References per type of video, a long explainer among them | plugins (build step 3) |
 | Usage estimate and limit per job; reviewer sharing the director's blind spots | 5 |
 | Stuck or slow renders | 4 |
 | Better questions (ask only what changes the video, say what was assumed) | 3 |
@@ -64,8 +65,12 @@ Slice 6 is new compared with the suggested list: Part 15 puts browser access in 
 
 Web demos, plugins and gallery, variants, long videos, playlists, images, learning loop (build steps 2 to 8). Publishing and a marketplace.
 
+## Decided by the owner (2027-01-02)
+
+- This is the core: a harness that makes motion-graphics videos, always led by the director. No work on one specific type of video now.
+- Each type of video gets its own plugin (or skill) later. Admired videos are references for those plugins, so none are needed for the core.
+
 ## Needed from the owner
 
-- 3 to 5 admired videos, one of them a long explainer (before slice 4).
 - The Claude Code prompts and results from the same repos (before slice 7).
 - Comments on the demo screen sketch (before build step 2).

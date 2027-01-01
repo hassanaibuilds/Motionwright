@@ -33,6 +33,7 @@ Earlier specs (001–045) described the generation-based app and were removed on
 | 053 | Outputs, elements and asset pages | done |
 | 065 | Director harness core (umbrella) | in-progress |
 | 066 | Project record, file editing and restore points | done |
+| 067 | Locked terminal | in-progress |
 
 ## Skills mapped to the workflow (Matt Pocock, in `.claude/skills/`)
 
