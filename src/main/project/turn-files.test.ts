@@ -10,7 +10,8 @@ import { createFakeToolServer } from '../harness/turn/test-fakes'
 import { createTurnRunner } from '../harness/turn/runner'
 import { createRestoreStore } from './restore/store'
 import type { RestoreStore } from './restore/store'
-import { changesBlock, createTurnFiles, NO_POINT_NOTE } from './turn-files'
+import { createTurnFiles, NO_POINT_NOTE } from './turn-files'
+import { changesBlock } from './turn-notices'
 
 /** A runner whose fake agent edits files: `edit` runs while the turn runs. */
 async function kit(
@@ -121,6 +122,41 @@ describe('project files around a turn (spec 066)', () => {
     await k.files.recover(k.id)
     expect(k.changes()).toHaveLength(1)
     expect(k.changes()[0]).toMatchObject({ pointId: 'cut-off', total: 1 })
+  })
+
+  it('shows the user and tells the agent when earlier decisions were changed', async () => {
+    const k = await kit(async (dir, i) => {
+      if (i === 0) await writeFile(join(dir, 'DECISIONS.md'), '- no red\n- calm voice\n')
+      if (i === 1) await writeFile(join(dir, 'DECISIONS.md'), '- red is fine\n- calm voice\n')
+    })
+    await k.say('one')
+    const notices = () => k.rig.chat.blocks(k.id).filter((b) => b.type === 'notice')
+    expect(notices()).toEqual([])
+    await k.say('two')
+    expect(notices()).toMatchObject([
+      { topic: 'project', text: expect.stringContaining('"- no red"') },
+    ])
+    await k.say('three')
+    expect(k.engine.turns[2]?.bearings).toContain('Earlier decisions were changed or removed')
+    await k.say('four')
+    expect(k.engine.turns[3]?.bearings).not.toContain('Earlier decisions were changed or removed')
+  })
+
+  it('reports an item listed as finished whose file does not exist', async () => {
+    const k = await kit(async (dir, i) => {
+      const finished = [{ item: 'Script', file: 'script.md' }]
+      if (i === 0) await writeFile(join(dir, 'PROJECT.json'), JSON.stringify({ finished }))
+      if (i === 1) await writeFile(join(dir, 'script.md'), 'Hi')
+    })
+    await k.say('one')
+    const line = 'Listed as finished, but the file does not exist: Script (script.md).'
+    expect(k.rig.chat.blocks(k.id)).toContainEqual(
+      expect.objectContaining({ type: 'note', text: line }),
+    )
+    await k.say('two')
+    expect(k.engine.turns[1]?.bearings).toContain(line)
+    await k.say('three')
+    expect(k.engine.turns[2]?.bearings).not.toContain(line)
   })
 
   it('runs the turn and says so when no restore point can be made', async () => {

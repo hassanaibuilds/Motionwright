@@ -91,7 +91,7 @@ Each is one commit with tests; `pnpm check` passes after each.
 - [x] 4. Restore store: take, compare, restore
 - [x] 5. Take a point each turn; `changes` block; hand-edit notice
 - [x] 6. "Go back" and "Open project folder": IPC and UI
-- [ ] 7. Finished-work and decisions checks
+- [x] 7. Finished-work and decisions checks
 - [ ] 8. Memory wipe and restart scenarios; user guide, glossary, notices
 
 ## Decided with the owner (2027-01-02)

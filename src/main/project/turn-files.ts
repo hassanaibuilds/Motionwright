@@ -1,19 +1,19 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ChatBlock } from '@shared/chat-blocks'
-import { MAX_LISTED_CHANGES } from '@shared/project'
-import type { FileChange } from '@shared/project'
 import type { ChatLog } from '../harness/ports'
 import type { SessionStore } from '../sessions/store'
+import { readRecord } from './record'
+import { lostDecisions, lostDecisionsLine, missingFinished, missingLine } from './record-checks'
 import { restoreDir } from './restore/repo'
 import type { RestoreStore } from './restore/store'
+import { changesBlock, noticeLines } from './turn-notices'
 
 /** The folder as the agent last knew it: after its last turn that did not fail. */
 const SEEN = 'seen'
 /** The folder after a failed turn; the agent may not have read that turn's notices. */
 const ENDED = 'ended'
-/** Names in one notice line. */
-const NAMED = 50
+const DECISIONS = 'DECISIONS.md'
 
 export const NO_POINT_NOTE =
   'The project files could not be saved before this turn, so "Go back" is not available for it.'
@@ -21,7 +21,7 @@ export const NO_POINT_NOTE =
 type Outcome = Extract<ChatBlock, { type: 'turn' }>['state']
 
 export type TurnFilesDeps = {
-  restore: Pick<RestoreStore, 'take' | 'diff'>
+  restore: Pick<RestoreStore, 'take' | 'diff' | 'readText'>
   sessionDir: (sessionId: string) => string
   sessions: Pick<SessionStore, 'get'>
   chat: Pick<ChatLog, 'add'>
@@ -34,59 +34,38 @@ export type TurnFilesDeps = {
 export type TurnFiles = {
   /** Saves the restore point of a turn; returns what the agent should know about the files. */
   begin: (sessionId: string, turnId: string, chat: readonly ChatBlock[]) => Promise<string[]>
-  /** Shows what the turn changed, with its "Go back". */
+  /** Shows what the turn changed, with its "Go back", and the project rules it broke. */
   end: (sessionId: string, turnId: string, outcome: Outcome) => Promise<void>
   /** Ends a turn the app did not finish because it closed. */
   recover: (sessionId: string) => Promise<void>
 }
-
-const names = (files: readonly FileChange[]): string => {
-  const more = files.length > NAMED ? ` and ${files.length - NAMED} more` : ''
-  const list = files.slice(0, NAMED).map((f) => `${f.path} (${f.change})`)
-  return list.join(', ') + more
-}
-
-/** True when the user pressed "Go back" after the last turn that did not fail. */
-const wentBack = (chat: readonly ChatBlock[]): boolean => {
-  const last = chat.findLastIndex((b) => b.type === 'turn' && b.state !== 'failed')
-  return chat.slice(last + 1).some((b) => b.type === 'changes' && b.source === 'go-back')
-}
-
-const noticeLines = (changed: readonly FileChange[], back: boolean): string[] => [
-  ...(back
-    ? [
-        'The user pressed "Go back": files and plan were put back to an earlier moment. What you remember about them may be wrong. Read them again before you work.',
-      ]
-    : []),
-  ...(changed.length > 0
-    ? [
-        `Changed since your last turn, not by you (${back ? 'by "Go back", ' : ''}by the user or by a finished job): ${names(changed)}. Read these files before you edit them and keep the user's changes.`,
-      ]
-    : []),
-]
-
-/** The `changes` chat block of a turn or a "Go back". */
-export const changesBlock = (
-  at: number,
-  id: string,
-  pointId: string,
-  source: 'turn' | 'go-back',
-  files: readonly FileChange[],
-): Extract<ChatBlock, { type: 'changes' }> => ({
-  type: 'changes',
-  at,
-  id,
-  pointId,
-  source,
-  files: files.slice(0, MAX_LISTED_CHANGES),
-  total: files.length,
-})
 
 export function createTurnFiles(deps: TurnFilesDeps): TurnFiles {
   const { restore, sessionDir } = deps
   /** Names the running turn, so a turn cut off by a closed app still gets its "Go back". */
   const openFile = (sessionId: string): string =>
     join(restoreDir(sessionDir(sessionId)), 'open-turn')
+  const stamp = () => ({ at: deps.now(), id: deps.newId() })
+
+  const missing = async (dir: string) => missingFinished(dir, (await readRecord(dir)).info.finished)
+
+  /** Tells the user about broken project rules; the agent reads the decisions line on its next turn. */
+  const check = async (sessionId: string, turnId: string, changed: readonly string[]) => {
+    const dir = sessionDir(sessionId)
+    if (changed.includes(DECISIONS)) {
+      const before = (await restore.readText(dir, turnId, DECISIONS)) ?? ''
+      const lost = lostDecisions(before, (await readRecord(dir)).decisions)
+      if (lost.length > 0) {
+        const text = lostDecisionsLine(lost)
+        await deps.chat.add(sessionId, { type: 'notice', ...stamp(), topic: 'project', text })
+      }
+    }
+    if (changed.includes('PROJECT.json')) {
+      const items = await missing(dir)
+      if (items.length > 0)
+        await deps.chat.add(sessionId, { type: 'note', ...stamp(), text: missingLine(items) })
+    }
+  }
 
   const end: TurnFiles['end'] = async (sessionId, turnId, outcome) => {
     try {
@@ -95,13 +74,16 @@ export function createTurnFiles(deps: TurnFilesDeps): TurnFiles {
       const dir = sessionDir(sessionId)
       const now = outcome === 'failed' ? ENDED : SEEN
       await restore.take(dir, now, session.state.plan)
-      const files = await restore.diff(dir, turnId, now)
-      if (files?.length)
-        await deps.chat.add(
-          sessionId,
-          changesBlock(deps.now(), deps.newId(), turnId, 'turn', files),
-        )
+      const files = (await restore.diff(dir, turnId, now)) ?? []
       await rm(openFile(sessionId), { force: true })
+      if (files.length === 0) return
+      const { at, id } = stamp()
+      await deps.chat.add(sessionId, changesBlock(at, id, turnId, 'turn', files))
+      await check(
+        sessionId,
+        turnId,
+        files.map((f) => f.path),
+      )
     } catch (err) {
       deps.log('the changed project files could not be listed', err)
     }
@@ -114,7 +96,6 @@ export function createTurnFiles(deps: TurnFilesDeps): TurnFiles {
     end,
     recover,
     begin: async (sessionId, turnId, chat) => {
-      const back = wentBack(chat)
       try {
         const session = await deps.sessions.get(sessionId)
         if (!session) return []
@@ -122,13 +103,15 @@ export function createTurnFiles(deps: TurnFilesDeps): TurnFiles {
         await recover(sessionId)
         await restore.take(dir, turnId, session.state.plan)
         await writeFile(openFile(sessionId), turnId)
-        return noticeLines((await restore.diff(dir, SEEN, turnId)) ?? [], back)
+        const changed = (await restore.diff(dir, SEEN, turnId)) ?? []
+        const items = await missing(dir)
+        return [...noticeLines(chat, changed), ...(items.length > 0 ? [missingLine(items)] : [])]
       } catch (err) {
         deps.log('no restore point could be made', err)
         await deps.chat
-          .add(sessionId, { type: 'note', at: deps.now(), id: deps.newId(), text: NO_POINT_NOTE })
+          .add(sessionId, { type: 'note', ...stamp(), text: NO_POINT_NOTE })
           .catch(() => undefined)
-        return noticeLines([], back)
+        return noticeLines(chat, [])
       }
     },
   }

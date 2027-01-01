@@ -105,7 +105,7 @@ export const ChatBlock = z.discriminatedUnion('type', [
     type: z.literal('notice'),
     at: Stamp,
     id,
-    topic: z.enum(['wait', 'recovery', 'pause', 'memory']),
+    topic: z.enum(['wait', 'recovery', 'pause', 'memory', 'project']),
     text: z.string(),
     action: z
       .object({

@@ -31,6 +31,8 @@ export type RestoreStore = {
   has: (sessionDir: string, id: string) => Promise<boolean>
   /** What changed between two points; `undefined` when one is missing. */
   diff: (sessionDir: string, from: string, to: string) => Promise<FileChange[] | undefined>
+  /** A text file as it was at a point; `undefined` when the point or the file is missing. */
+  readText: (sessionDir: string, id: string, path: string) => Promise<string | undefined>
   /** Saves the current state as `safetyId`, then puts the folder back to point `id`. */
   restore: (
     sessionDir: string,
@@ -88,6 +90,13 @@ export function createRestoreStore({ maxBytes = MAX_FILE_BYTES } = {}): RestoreS
       inOrder(sessionDir, async (repo) => {
         const [a, b] = [await find(repo, from), await find(repo, to)]
         return a && b ? compare(repo, git.TREE({ ref: a }), git.TREE({ ref: b })) : undefined
+      }),
+    readText: (sessionDir, id, path) =>
+      inOrder(sessionDir, async (repo) => {
+        const oid = await find(repo, id)
+        const file =
+          oid && (await git.readBlob({ ...repo, oid, filepath: path }).catch(() => undefined))
+        return file ? Buffer.from(file.blob).toString('utf8') : undefined
       }),
     restore: (sessionDir, id, safetyId, plan) =>
       inOrder(sessionDir, async (repo) => {

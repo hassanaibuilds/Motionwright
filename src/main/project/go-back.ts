@@ -5,7 +5,7 @@ import type { AutoRetry } from '../harness/turn/auto-retry'
 import type { TurnRunnerService } from '../harness/turn/types'
 import type { SessionStore } from '../sessions/store'
 import type { RestoreStore } from './restore/store'
-import { changesBlock } from './turn-files'
+import { changesBlock } from './turn-notices'
 
 export const JOB_ACTIVE =
   'A job of this chat is not finished. Wait for it or stop it, then go back.'
