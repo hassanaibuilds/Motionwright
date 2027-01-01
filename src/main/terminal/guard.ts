@@ -7,22 +7,22 @@ import { killGroups } from './processes'
  * Runs inside the lock around the command. Only a program in the same lock may signal another one in it, so a
  * small helper there can tell the app which programs belong to this command, also ones that detached
  * themselves. It answers on channel 3, which the command does not get. When the app goes away, the helper's
- * input closes and it ends the whole group.
+ * input closes and it ends the command's group and its own.
  * $1 = command, $2 = largest file in KB, $3 = most programs for this user,
  * $4 = most processor seconds for one program. The command leads its own group (`set -m`).
  */
 const GUARD = `
 exec 5<&0 </dev/null
-( while read -r pids; do
-    live=; for p in $pids; do kill -0 "$p" 2>/dev/null && live="$live $p"; done
-    echo "live$live" >&3
-  done; kill -9 0 ) <&5 &
-echo "helper $!" >&3
 set -m
 ( ulimit -c 0; ulimit -f "$2"; ulimit -u "$3"; ulimit -t "$4"; exec /bin/bash -c "$1" ) 3>&- 5<&- &
 command=$!
-echo "command $command" >&3
 set +m
+echo "command $command" >&3
+( while read -r pids; do
+    live=; for p in $pids; do kill -0 "$p" 2>/dev/null && live="$live $p"; done
+    echo "live$live" >&3
+  done; kill -9 "-$command"; kill -9 0 ) <&5 2>/dev/null &
+echo "helper $!" >&3
 wait "$command" 2>/dev/null
 echo "exit $?" >&3
 wait

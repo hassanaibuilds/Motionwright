@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { startGuarded } from './guard'
 import { createLockKit, runInKit, nap, running } from './lock-kit'
 import type { LockKit, RunOptions } from './lock-kit'
 
@@ -53,6 +54,22 @@ describe.runIf(process.platform === 'darwin')('running a command in the lock', (
     expect(await run(`sleep ${nap(49)} & sleep 0.3; kill -9 -1`)).toMatchObject({ stopped: 'lost' })
     await sleep(100)
     expect(running(`sleep ${nap(49)}`)).toBe(0)
+  })
+
+  it('ends the command when the app itself goes away', async () => {
+    const guarded = startGuarded({
+      command: `sleep ${nap(51)} & sleep ${nap(51)}`,
+      profile: kit.profile,
+      cwd: kit.projectDir,
+      env: kit.env,
+      fileBytes: 1e6,
+      userProcesses: 2_000,
+      cpuSeconds: 60,
+    })
+    await vi.waitFor(() => expect(running(nap(51))).toBe(3), 5_000)
+    guarded.child.stdin?.destroy() // what a crash or a quit does
+    await guarded.closed
+    expect(running(nap(51))).toBe(0)
   })
 
   it('leaves every other program alone', async () => {
