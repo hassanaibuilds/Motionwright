@@ -13,3 +13,9 @@ export const ensureProjectDir = async (sessionDir: string): Promise<string> => {
   await mkdir(dir, { recursive: true })
   return dir
 }
+
+/**
+ * Folders at any depth that the agent may not write in and restore points leave out: render output is kept
+ * through a "Go back", and the two tool folders are not project files.
+ */
+export const PROTECTED_FOLDERS: readonly string[] = ['renders', '.render', '.claude', '.git']

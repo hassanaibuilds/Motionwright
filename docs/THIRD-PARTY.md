@@ -42,7 +42,7 @@ One row per open-source project Motionwright uses or adapts: name, URL, licence 
 
 <!-- generated:start (node scripts/notices.mjs) -->
 
-## Production dependency tree (300 packages)
+## Production dependency tree (314 packages)
 
 Generated from `pnpm licenses list --prod --json` (packages installed on the generating machine) plus npm registry data for the packages that only other supported machines install (`scripts/platform-licences.json`). The set is the lockfile closure filtered to darwin-arm64, darwin-x64 and win32-x64. Whether `pnpm licenses` itself honours another platform is not relied on.
 
@@ -92,7 +92,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | @types/node | 16.9.1 | MIT | bundled npm dependency (transitive) |
 | @types/node | 18.19.130 | MIT | bundled npm dependency (transitive) |
 | @types/node | 26.6.11 | MIT | bundled npm dependency (transitive) |
-| @types/react | 19.3.3 | MIT | bundled npm dependency (transitive) |
+| @types/react | 19.3.3 | MIT | bundled npm dependency (transitive; other platform, licence from npm registry) |
 | @types/yauzl | 2.10.3 | MIT | bundled npm dependency (transitive) |
 | @vibrant/color | 4.0.4 | MIT | bundled npm dependency (transitive) |
 | @vibrant/core | 4.0.4 | MIT | bundled npm dependency (transitive) |
@@ -115,6 +115,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | ansi-regex | 6.6.0 | MIT | bundled npm dependency (transitive) |
 | ansi-styles | 6.2.3 | MIT | bundled npm dependency (transitive) |
 | any-base | 1.1.0 | MIT | bundled npm dependency (transitive) |
+| async-lock | 1.6.0 | MIT | bundled npm dependency (transitive) |
 | base64-js | 1.5.1 | MIT | bundled npm dependency (transitive) |
 | bmp-js | 0.1.0 | MIT | bundled npm dependency (transitive) |
 | body-parser | 2.4.0 | MIT | bundled npm dependency (transitive) |
@@ -130,6 +131,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | call-bound | 1.0.4 | MIT | bundled npm dependency (transitive) |
 | chromium-bidi | 157.0.8090-0 | Apache-2.0 | bundled npm dependency (transitive) |
 | citty | 0.2.2 | MIT | bundled npm dependency (transitive) |
+| clean-git-ref | 2.0.1 | Apache-2.0 | bundled npm dependency (transitive) |
 | cliui | 9.0.1 | ISC | bundled npm dependency (transitive) |
 | clone | 2.1.2 | MIT | bundled npm dependency (transitive) |
 | commander | 12.1.0 | MIT | bundled npm dependency (transitive) |
@@ -140,14 +142,16 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | cookie | 0.7.2 | MIT | bundled npm dependency (transitive) |
 | cookie-signature | 1.2.2 | MIT | bundled npm dependency (transitive) |
 | cors | 2.8.6 | MIT | bundled npm dependency (transitive) |
+| crc-32 | 1.2.2 | Apache-2.0 | bundled npm dependency (transitive) |
 | cross-spawn | 7.1.2 | MIT | bundled npm dependency (transitive) |
 | css-select | 7.0.0 | BSD-2-Clause | bundled npm dependency (transitive) |
 | css-tree | 3.2.1 | MIT | bundled npm dependency (direct) |
 | css-what | 8.1.0 | BSD-2-Clause | bundled npm dependency (transitive) |
 | cssomnom | 0.1.12 | Apache-2.0 | bundled npm dependency (transitive) |
-| csstype | 3.2.4 | MIT | bundled npm dependency (transitive) |
+| csstype | 3.2.4 | MIT | bundled npm dependency (transitive; other platform, licence from npm registry) |
 | culori | 4.0.2 | MIT | bundled npm dependency (direct) |
 | debug | 4.4.3 | MIT | bundled npm dependency (transitive) |
+| decompress-response | 6.0.0 | MIT | bundled npm dependency (transitive) |
 | default-browser | 5.5.1 | MIT | bundled npm dependency (transitive) |
 | default-browser-id | 5.0.1 | MIT | bundled npm dependency (transitive) |
 | define-lazy-prop | 3.0.0 | MIT | bundled npm dependency (transitive) |
@@ -156,6 +160,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | detect-libc | 2.1.2 | Apache-2.0 | bundled npm dependency (transitive) |
 | devtools-protocol | 0.0.1724436 | BSD-3-Clause | bundled npm dependency (transitive) |
 | dfa | 1.2.0 | MIT | bundled npm dependency (transitive) |
+| diff3 | 0.0.3 | MIT | bundled npm dependency (transitive) |
 | dom-serializer | 2.0.0 | MIT | bundled npm dependency (transitive) |
 | dom-serializer | 3.2.0 | MIT | bundled npm dependency (transitive) |
 | domelementtype | 2.3.0 | BSD-2-Clause | bundled npm dependency (transitive) |
@@ -205,6 +210,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | gifwrap | 0.10.1 | MIT | bundled npm dependency (transitive) |
 | giget | 3.3.1 | MIT | bundled npm dependency (transitive) |
 | gopd | 1.2.0 | MIT | bundled npm dependency (transitive) |
+| has-flag | 4.0.0 | MIT | bundled npm dependency (transitive) |
 | has-symbols | 1.1.0 | MIT | bundled npm dependency (transitive) |
 | hasown | 2.0.4 | MIT | bundled npm dependency (transitive) |
 | hono | 4.13.23 | MIT | bundled npm dependency (transitive) |
@@ -226,6 +232,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | is-wsl | 3.1.1 | MIT | bundled npm dependency (transitive) |
 | isexe | 2.0.0 | ISC | bundled npm dependency (transitive) |
 | isomorphic-fetch | 3.0.0 | MIT | bundled npm dependency (transitive) |
+| isomorphic-git | 1.47.3 | MIT | bundled npm dependency (direct) |
 | jose | 6.3.0 | MIT | bundled npm dependency (transitive) |
 | jpeg-js | 0.4.4 | BSD-3-Clause | bundled npm dependency (transitive) |
 | json-schema-traverse | 1.0.0 | MIT | bundled npm dependency (transitive) |
@@ -240,6 +247,9 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | merge-descriptors | 2.0.0 | MIT | bundled npm dependency (transitive) |
 | mime-db | 1.54.0 | MIT | bundled npm dependency (transitive) |
 | mime-types | 3.0.2 | MIT | bundled npm dependency (transitive) |
+| mimic-response | 3.1.0 | MIT | bundled npm dependency (transitive) |
+| minimist | 1.2.8 | MIT | bundled npm dependency (transitive) |
+| minimisted | 2.0.1 | MIT | bundled npm dependency (transitive) |
 | minisearch | 7.2.0 | MIT | bundled npm dependency (direct) |
 | mitt | 3.0.1 | MIT | bundled npm dependency (transitive) |
 | modern-tar | 0.8.7 | MIT | bundled npm dependency (transitive) |
@@ -263,6 +273,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | peek-readable | 4.1.0 | MIT | bundled npm dependency (transitive) |
 | pend | 1.2.0 | MIT | bundled npm dependency (transitive) |
 | picocolors | 1.1.1 | ISC | bundled npm dependency (transitive) |
+| pify | 4.0.1 | MIT | bundled npm dependency (transitive) |
 | pixelmatch | 4.0.2 | ISC | bundled npm dependency (transitive) |
 | pkce-challenge | 5.0.2 | MIT | bundled npm dependency (transitive) |
 | pngjs | 3.4.0 | MIT | bundled npm dependency (transitive) |
@@ -301,6 +312,8 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | side-channel-list | 1.0.1 | MIT | bundled npm dependency (transitive) |
 | side-channel-map | 1.0.1 | MIT | bundled npm dependency (transitive) |
 | side-channel-weakmap | 1.0.2 | MIT | bundled npm dependency (transitive) |
+| simple-concat | 1.0.1 | MIT | bundled npm dependency (transitive) |
+| simple-get | 4.0.1 | MIT | bundled npm dependency (transitive) |
 | source-map-js | 1.3.0 | BSD-3-Clause | bundled npm dependency (transitive) |
 | statuses | 2.0.2 | MIT | bundled npm dependency (transitive) |
 | string_decoder | 1.4.0 | MIT | bundled npm dependency (transitive) |
@@ -309,6 +322,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | strip-ansi | 7.2.0 | MIT | bundled npm dependency (transitive) |
 | strtok3 | 6.3.0 | MIT | bundled npm dependency (transitive) |
 | styleq | 0.2.1 | MIT | bundled npm dependency (transitive) |
+| supports-color | 7.2.0 | MIT | bundled npm dependency (transitive) |
 | temml | 0.13.5 | MIT | bundled npm dependency (transitive) |
 | timm | 1.7.1 | MIT | bundled npm dependency (transitive) |
 | tiny-inflate | 1.0.3 | MIT | bundled npm dependency (transitive) |

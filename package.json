@@ -27,9 +27,9 @@
   "dependencies": {
     "@astryxdesign/core": "^0.7.19",
     "@astryxdesign/theme-neutral": "^0.7.19",
+    "@material/material-color-utilities": "^0.4.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@stylexjs/stylex": "^0.19.2",
-    "@material/material-color-utilities": "^0.4.0",
     "css-tree": "3.2.1",
     "culori": "^4.0.2",
     "defuddle": "0.19.13",
@@ -37,6 +37,7 @@
     "font-list": "2.1.0",
     "fontkit": "2.0.4",
     "hyperframes": "0.10.25",
+    "isomorphic-git": "1.47.3",
     "linkedom": "0.18.15",
     "minisearch": "7.2.0",
     "node-vibrant": "4.0.4",

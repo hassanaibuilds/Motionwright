@@ -1,3 +1,5 @@
+import { PROTECTED_FOLDERS } from '../../project/paths'
+
 /** Claude Code's own file tools the director gets (ADR 0033). No shell: that comes with the locked terminal. */
 export const FILE_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep'] as const
 
@@ -13,9 +15,6 @@ const MEDIA = [
   ...['mp4', 'mov', 'webm', 'mkv', 'mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'],
   ...['png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf', 'ttf', 'otf', 'woff', 'woff2'],
 ]
-
-/** Render folders are left out of restore points, so the agent may not write there. */
-const PROTECTED_FOLDERS = ['renders', '.render', '.claude', '.git']
 
 export const DENIED_FILE_RULES: readonly string[] = [
   ...MEDIA.map((ext) => `Edit(./**/*.${ext})`),

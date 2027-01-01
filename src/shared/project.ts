@@ -22,3 +22,10 @@ export const ProjectInfo = z.object({
   finished: z.array(FinishedItem).max(500).default([]),
 })
 export type ProjectInfo = z.infer<typeof ProjectInfo>
+
+/** One project file that differs between two moments; `path` is relative to the project folder, with `/`. */
+export const FileChange = z.object({
+  path: z.string().min(1),
+  change: z.enum(['added', 'changed', 'deleted']),
+})
+export type FileChange = z.infer<typeof FileChange>

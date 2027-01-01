@@ -88,7 +88,7 @@ Each is one commit with tests; `pnpm check` passes after each.
 - [x] 1. Real-CLI test of the file limits (`MW_REAL_CLAUDE`), then the new argv
 - [x] 2. Project record: schemas, create, seed old chats, run the engine in the folder, refresh pinned rules
 - [x] 3. Bearings from the record; chat search tool; replace `studio_update_brief` and `studio_note` with file edits (tombstones)
-- [ ] 4. Restore store: take, compare, restore
+- [x] 4. Restore store: take, compare, restore
 - [ ] 5. Take a point each turn; `changes` block; hand-edit notice
 - [ ] 6. "Go back" and "Open project folder": IPC and UI
 - [ ] 7. Finished-work and decisions checks
