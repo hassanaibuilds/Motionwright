@@ -1,7 +1,7 @@
 ---
 id: 067
 title: Locked terminal
-status: done # draft | approved | in-progress | done
+status: in-progress # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -57,7 +57,7 @@ Escapes (test 12), each tried for real on macOS
 Limits
 
 - [x] A command over its time, memory or process limit is stopped, and the agent is told which limit
-- [x] A program left in the background, also one that detached itself, is gone when the command ends
+- [ ] A program left in the background, also one that detached itself, is gone when the command ends
 - [x] Stopping the turn stops the command
 
 Fail closed
@@ -87,7 +87,13 @@ Fail closed
 
 - Claude Code gave up on any app tool after 60 seconds and moved it to the background after 120. Both limits are now raised (`mcp-config.ts`, `adapter.ts`), which also helps other slow app tools.
 - macOS says "yes, you may signal it" for anyone's program that has just ended. The clean-up once ended strangers' groups because of it; now a group is ended only when the group itself was confirmed (`watch.test.ts`).
-- An independent review tried to get out and found five ways (links through cloned folders, outliving the guard, blocking "Go back", moving protected folders in, shared memory) and, on recheck, a self-replacing program. All are closed and have tests (`review-escapes.test.ts`).
+- An independent review tried to get out and found five ways (links through cloned folders, outliving the guard, blocking "Go back", moving protected folders in, shared memory) and, on recheck, a self-replacing program. These have tests (`review-escapes.test.ts`).
+
+## Open after the third review (must be fixed before this is done)
+
+- The tidy step before a restore point deletes folders with very long paths, also the user's own (`project/reachable.ts`).
+- The clean-up can, rarely, pick a group of programs that is not the command's (`terminal/watch.ts`).
+- A program started in its own session in another way can outlive the command. It stays locked in, but keeps running.
 
 ## Not checked
 
