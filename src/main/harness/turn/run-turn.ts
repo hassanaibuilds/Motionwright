@@ -8,7 +8,8 @@ import type { TurnDeps } from './types'
 import type { TurnOutcome } from './end-status'
 import { batchPrompt } from './batch-prompt'
 import type { Batch } from './batch-prompt'
-import { ensureProjectDir } from '../../project/paths'
+import { projectDir } from '../../project/paths'
+import { ensureRecord } from '../../project/record'
 import { runEngine } from './run-engine'
 import { recordBatch } from './record-batch'
 import { createStreamBlocks } from './stream-blocks'
@@ -96,13 +97,14 @@ export async function runTurn(
     const session = prompt && (await deps.sessions.get(sessionId))
     if (!prompt) outcome = 'failed'
     else if (session) {
+      await ensureRecord(deps.sessionDir(sessionId), session.state)
       const { systemPrompt, bearings } = await turnContext(deps, session)
       const endpoint = await deps.tools.openTurn(sessionId, turnId, signal)
       close = endpoint.close
       const { serverName, url, token, allowedTools } = endpoint
       const input = { prompt: prompt.text, images: prompt.images, systemPrompt, bearings, signal }
       const mcp = { serverName, url, token, allowedTools }
-      const workingDir = await ensureProjectDir(deps.sessionDir(sessionId))
+      const workingDir = projectDir(deps.sessionDir(sessionId))
       const r = await runEngine({
         session,
         engine: deps.engineFor(session),

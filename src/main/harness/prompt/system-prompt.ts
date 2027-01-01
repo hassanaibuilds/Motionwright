@@ -6,8 +6,12 @@ import { harnessRules } from './rules'
 /** Agent profiles with a system prompt. Only the chat agent exists now; sub-agents come later. */
 export const AGENT_PROFILES = ['main'] as const
 
-/** File inside the session folder that pins the system prompt for the session's lifetime. */
-export const SYSTEM_PROMPT_FILE = 'system-prompt.md'
+/**
+ * File inside the session folder that pins the system prompt for the session's lifetime. The number goes up
+ * when the rules change in a way older chats need too (2: the agent edits files itself, spec 066); those
+ * chats then get the new rules on their next turn, and the old file is left unused.
+ */
+export const SYSTEM_PROMPT_FILE = 'system-prompt.2.md'
 
 /**
  * The fixed system prompt (spec 047 AC-12): `harnessRules()`, a blank line, a "Tool packs" heading and
@@ -30,7 +34,7 @@ const isMissing = (err: unknown): boolean =>
 
 /**
  * Returns the session's system prompt, byte-identical for the session's lifetime (spec 047 AC-13,
- * ADR 0021 cache safety). The first call writes `build()` to `<sessionDir>/system-prompt.md`; later calls
+ * ADR 0021 cache safety). The first call writes `build()` to `<sessionDir>/<SYSTEM_PROMPT_FILE>`; later calls
  * return the file's bytes unchanged even when packs changed since. Rebuilt (session-lost) turns use it too.
  */
 export const sessionSystemPrompt = async (
