@@ -66,6 +66,7 @@ describe('AC-15, AC-17, AC-18 recovery turn after a cut-off', () => {
     const a = await buildKit([{ hang: true }])
     const id = await a.create('Make a poster')
     await until(async () => (await a.harness.store.get(id))?.status === 'working')
+    await until(async () => a.fake.turns.length === 1) // fully started, so nothing of it overlaps the restart
     await a.harness.store.update(id, {
       state: {
         ...(await a.harness.store.get(id))!.state,
@@ -97,6 +98,7 @@ describe('AC-15, AC-17, AC-18 recovery turn after a cut-off', () => {
     const a = await buildKit([{ hang: true }])
     const id = await a.create('Make a poster')
     await until(async () => (await a.harness.store.get(id))?.status === 'working')
+    await until(async () => a.fake.turns.length === 1) // fully started, so nothing of it overlaps the restart
     await a.harness.stop()
     const b = await restart(a, ok, { settings: await settingsWith(false) })
     await b.harness.settled()
