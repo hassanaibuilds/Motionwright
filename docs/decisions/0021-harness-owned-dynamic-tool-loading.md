@@ -1,6 +1,6 @@
 # 0021. The harness owns dynamic tool loading
 
-Status: Accepted · Date: 2026-12-11 · Research: `docs/research/tool-context-management.md`
+Status: Accepted · Partly replaced by 0033 (`--tools ''`) · Date: 2026-12-11 · Research: `docs/research/tool-context-management.md`
 
 ## Context
 

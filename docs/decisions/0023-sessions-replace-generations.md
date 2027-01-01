@@ -1,6 +1,6 @@
 # 0023. Sessions replace generations; outputs have versions
 
-Status: Accepted · Date: 2026-12-11 · Supersedes 0010, 0014 · Amends 0011
+Status: Accepted · Date: 2026-12-11 · Supersedes 0010, 0014 · Amends 0011 · Partly replaced by 0034 (bearings)
 
 ## Context
 

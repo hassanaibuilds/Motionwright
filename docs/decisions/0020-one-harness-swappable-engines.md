@@ -1,6 +1,6 @@
 # 0020. One harness, swappable engines
 
-Status: Accepted · Date: 2026-12-11 · Amends 0004, 0011 · Research: `docs/research/harness-oss-architectures.md`
+Status: Accepted · Date: 2026-12-11 · Amends 0004, 0011 · Partly replaced by 0033 (point 3) · Research: `docs/research/harness-oss-architectures.md`
 
 ## Context
 
