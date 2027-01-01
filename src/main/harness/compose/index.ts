@@ -67,7 +67,7 @@ export async function createHarness(deps: HarnessDeps) {
     stop: control('stop'),
   }
   const tools = await composeTools(deps, core, assets, queue, packs, memory, sessionControl)
-  const { runner, startResume, autoRetry, pauser } = composeTurns(
+  const { runner, startResume, autoRetry, pauser, files } = composeTurns(
     deps,
     core,
     assets,
@@ -118,6 +118,7 @@ export async function createHarness(deps: HarnessDeps) {
       await wipeLegacyData(deps.dataDir)
       await queue.recover()
       const { resetIds } = await bootHarness(core.store, queue)
+      for (const id of resetIds) await files.recover(id)
       stopBusy = busy.start(queue, runner)
       autoResume = await startResume(bootedAt)
       await autoRetry.rearm()

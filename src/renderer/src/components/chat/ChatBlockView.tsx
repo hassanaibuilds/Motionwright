@@ -7,6 +7,7 @@ import type { OutputDetail } from '@shared/assets/gallery'
 import type { ChatBlock } from '@shared/chat-blocks'
 import { OutputPreview } from '../gallery/OutputPreview'
 import { ArtifactCard } from './ArtifactCard'
+import { ChangesCard } from './blocks/ChangesCard'
 import { ConfirmCard } from './blocks/ConfirmCard'
 import { DecisionActions } from './blocks/DecisionActions'
 import { FontOptionsBlock } from './blocks/FontOptionsBlock'
@@ -159,6 +160,8 @@ function Body(props: BlockViewProps): ReactNode {
           onRetry={block.jobId ? () => void retryJob(block.jobId) : undefined}
         />
       )
+    case 'changes':
+      return <ChangesCard block={block} />
     case 'error':
       return (
         <Card variant="red">

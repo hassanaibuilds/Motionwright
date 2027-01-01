@@ -29,3 +29,6 @@ export const FileChange = z.object({
   change: z.enum(['added', 'changed', 'deleted']),
 })
 export type FileChange = z.infer<typeof FileChange>
+
+/** Files listed in one `changes` chat block. */
+export const MAX_LISTED_CHANGES = 200

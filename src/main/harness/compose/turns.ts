@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { createRestoreStore } from '../../project/restore/store'
+import { createTurnFiles } from '../../project/turn-files'
 import { brandSummary } from '../../tools/packs/brand-kit/store'
 import { resetVerifyBudgets } from '../../verify/budget'
 import { startAutoResume } from '../turn/auto-resume'
@@ -45,10 +47,22 @@ export function composeTurns(
     },
     newId,
   })
+  const sessionDir = (id: string): string => join(deps.dataDir, 'sessions', id)
+  const restore = createRestoreStore()
+  const files = createTurnFiles({
+    restore,
+    sessionDir,
+    sessions: core.store,
+    chat: core.chat,
+    now,
+    newId,
+    log: deps.log,
+  })
   const runner = createTurnRunner({
+    files,
     autoRetry,
     sessions: core.store,
-    sessionDir: (id) => join(deps.dataDir, 'sessions', id),
+    sessionDir,
     chat: core.chat,
     bus: core.bus,
     tools: tools.platform.server,
@@ -86,5 +100,5 @@ export function composeTurns(
       newId,
       bootedAt,
     })
-  return { runner, startResume, autoRetry, pauser }
+  return { runner, startResume, autoRetry, pauser, files, restore }
 }

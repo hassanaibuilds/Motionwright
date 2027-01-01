@@ -4,6 +4,7 @@ import type { Job } from '@shared/jobs'
 import type { Session } from '@shared/sessions'
 import type { Engine, ModelImage } from '../../engine/port'
 import type { SessionStore } from '../../sessions/store'
+import type { TurnFiles } from '../../project/turn-files'
 import type { AutoRetry } from './auto-retry'
 import type { Catalog, ChatLog, EventBus, JobQueue, ToolServer, TurnRunner } from '../ports'
 
@@ -39,6 +40,8 @@ export type TurnDeps = {
   resetVerifyBudgets: (sessionDir: string) => Promise<void>
   /** W4 `AppSettingsService` (sync `current()` snapshot); `maxConcurrentTurns` is read at every slot request. */
   settings: { current: () => Pick<AppSettings, 'maxConcurrentTurns'> }
+  /** Restore points, the `changes` block and notices about the project files (spec 066). */
+  files?: TurnFiles
   now: () => number
   newId: () => string
   /** Waits out temporary failures and carries on (spec 054); absent in tests that do not need it. */

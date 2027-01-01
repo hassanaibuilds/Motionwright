@@ -82,6 +82,7 @@ export async function runTurn(
     throttleMs: deps.throttleMs ?? 50,
   })
   let before: ChatBlock[]
+  let begun = false
   try {
     await working(
       full ? { kind: 'idle', label: 'Waiting for another chat to finish' } : { kind: 'thinking' },
@@ -98,7 +99,9 @@ export async function runTurn(
     if (!prompt) outcome = 'failed'
     else if (session) {
       await ensureRecord(deps.sessionDir(sessionId), session.state)
-      const { systemPrompt, bearings } = await turnContext(deps, session)
+      const notices = await deps.files?.begin(sessionId, turnId, before)
+      begun = true
+      const { systemPrompt, bearings } = await turnContext(deps, session, notices)
       const endpoint = await deps.tools.openTurn(sessionId, turnId, signal)
       close = endpoint.close
       const { serverName, url, token, allowedTools } = endpoint
@@ -136,6 +139,7 @@ export async function runTurn(
         .catch(() => undefined)
     const turn = { type: 'turn', at, id: turnId, startedAt, endedAt: at, state: outcome } as const
     await deps.chat.add(sessionId, turn).catch(() => undefined)
+    if (begun) await deps.files?.end(sessionId, turnId, outcome)
     await close?.().catch(() => undefined)
     if (release) release()
     else void slot.then((r) => r()).catch(() => undefined) // granted after an early failure
