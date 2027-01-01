@@ -1,6 +1,6 @@
 # 0033. The director edits project files directly, with a locked terminal
 
-- Status: accepted (points 1 and 2 built in spec 066; the terminal is not built yet)
+- Status: accepted (points 1 and 2 built in spec 066, points 3 and 4 in spec 067 for macOS; opening single sites is not built yet)
 - Date: 2027-01-02
 - Replaces: parts of 0011 (point 3, "no general shell access"), 0020 (point 3, `--tools ''`) and 0021 (the consequence that `--tools ''` stays)
 - Research: `docs/research/director-harness-rnd.md` (D4, D5, D26, Part 13)

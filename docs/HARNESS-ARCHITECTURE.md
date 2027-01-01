@@ -1,6 +1,6 @@
 # Motionwright harness architecture
 
-Status: creator harness accepted 2026-12-11 and built; **director harness** decided 2027-01-02, not built yet · PRD: `docs/PRD.md` · ADRs 0020–0023, 0033–0036 · Build: `docs/BUILD-PLAN.md`
+Status: creator harness accepted 2026-12-11 and built; **director harness** decided 2027-01-02, slices 1 and 2 built · PRD: `docs/PRD.md` · ADRs 0020–0023, 0033–0036 · Build: `docs/BUILD-PLAN.md`
 Sources: `docs/research/harness-*.md`, `tool-context-management.md`.
 
 ## Principle
@@ -13,9 +13,9 @@ The agent leads: no fixed list of steps. Three things are fixed: it edits only i
 
 | Area | Today | Target | ADR |
 | --- | --- | --- | --- |
-| Agent access | App tools only (`--tools ''`) | Also file tools limited to the project folder, then a locked terminal and a browser | 0033 |
-| Undo | Output versions only | Restore point before every turn that can edit | 0033 |
-| Memory of the work | Bearings from `session.json`, cut at 6,000 characters | Project record files; direction and decisions never cut | 0034 |
+| Agent access | App tools, file tools limited to the project folder, and a locked terminal on macOS (`terminal_run`, `src/main/terminal/`) | Also a browser | 0033 |
+| Undo | Output versions, and a restore point before every turn | Restore point before every turn that can edit | 0033 |
+| Memory of the work | Project record files; direction and decisions sent in full | Project record files; direction and decisions never cut | 0034 |
 | Checks | Report only, 6 small frames, 3 passes | Quality gate (Broken, Generic), frames chosen by event, independent reviewer | 0035 |
 
 ## Components

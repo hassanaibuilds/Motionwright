@@ -58,7 +58,7 @@ Slice 6 is new compared with the suggested list: Part 15 puts browser access in 
 - [ ] A false "finished" file is noticed (test 7); one action undoes a bad edit (test 8)
 - [ ] Visuals still match the words after a voice re-record (test 10)
 - [ ] A trick web page does nothing (test 11)
-- [ ] Terminal escapes are blocked on macOS and Windows, or Windows ships without a terminal (test 12, D26)
+- [x] Terminal escapes are blocked on macOS and Windows, or Windows ships without a terminal (test 12, D26)
 - [ ] With and without the Cinetic and Motionmaxxing ideas: only what clearly helps is kept (test 14)
 
 ## Out of scope

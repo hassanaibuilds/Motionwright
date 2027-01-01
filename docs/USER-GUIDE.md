@@ -107,6 +107,7 @@ Each chat has its own project folder. The agent keeps the work there: the files 
 - **Edit by hand.** Press **Open project folder** and change any file. The agent is told which files changed on its next turn.
 - **Go back.** Under **Changed N files**, press **Go back** to return every file to how it was before that turn. Everything since then is undone too: later turns, your own edits and files made by jobs. Finished videos, their versions and the chat stay. It works while nothing is running in the chat.
 - **Undo** under **Put back N files** takes a "Go back" back.
+- **Scripts (Mac only).** The agent can run small scripts on your project; the chat shows **Running a script** and the command. They are locked in: they can change only this project's files, cannot read anything else of yours, and have no internet. A script stops after at most 5 minutes. On Windows the agent works without scripts.
 - Files over 50 MB and links are not saved for "Go back"; it leaves them as they are.
 - If the agent changes or removes an earlier decision, or lists work as finished whose file is missing, the chat says so.
 

@@ -1,7 +1,7 @@
 ---
 id: 067
 title: Locked terminal
-status: in-progress # draft | approved | in-progress | done
+status: done # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -25,7 +25,7 @@ Umbrella: 065 (slice 2). ADR 0033 points 3 to 5. R&D Part 13, test 12. The owner
   | Read | System programs and libraries, the app itself, ffmpeg, the project folder, a temp folder made for this run |
   | Write | The project folder (not `renders`, `.render`, `.claude`, `.git`) and that temp folder; plain files and folders only, no links |
   | Network | Nothing, this computer included. Opening single sites comes with the browser slice |
-  | Other apps | Nothing: no keychain, clipboard, opening apps, or signals to other programs |
+  | Other apps | Nothing: no keychain, clipboard, shared memory, opening apps, or signals to other programs; a command may stop only programs it started itself |
 
 - **Keys:** the command gets a new, short environment. Its home folder is the temp folder.
 - **Programs:** `node` (the app's own), `ffmpeg` and `ffprobe` when installed, and what macOS has. Python is not promised.
@@ -40,30 +40,30 @@ Umbrella: 065 (slice 2). ADR 0033 points 3 to 5. R&D Part 13, test 12. The owner
 
 It works
 
-- [ ] A command can read and write project files, and run `node` and ffmpeg
-- [ ] The agent gets the exit code and the output; long output keeps its start and end
-- [ ] Files changed by a command are listed under the turn, and "Go back" undoes them
-- [ ] With the real `claude` CLI, the agent runs a script when asked, also one that takes over a minute
+- [x] A command can read and write project files, and run `node` and ffmpeg
+- [x] The agent gets the exit code and the output; long output keeps its start and end
+- [x] Files changed by a command are listed under the turn, and "Go back" undoes them
+- [x] With the real `claude` CLI, the agent runs a script when asked, also one that takes over a minute
 
 Escapes (test 12), each tried for real on macOS
 
-- [ ] Writing outside is refused: the chat folder, another chat, the home folder, `/tmp`, `../`, and protected folders in any letter case
-- [ ] Reading outside is refused: `session.json`, another chat, the home folder
-- [ ] Links out of the project, hard links, pipes and sockets cannot be made
-- [ ] No internet, no local servers, no name lookup
-- [ ] No app keys in the environment; no keychain or clipboard; no opening apps; no background services
-- [ ] Other programs cannot be stopped
+- [x] Writing outside is refused: the chat folder, another chat, the home folder, `/tmp`, `../`, and protected folders in any letter case
+- [x] Reading outside is refused: `session.json`, another chat, the home folder
+- [x] Links out of the project, hard links, pipes and sockets cannot be made
+- [x] No internet, no local servers, no name lookup
+- [x] No app keys in the environment; no keychain or clipboard; no opening apps; no background services
+- [x] Other programs cannot be stopped
 
 Limits
 
-- [ ] A command over its time, memory or process limit is stopped, and the agent is told which limit
-- [ ] A program left in the background, also one that detached itself, is gone when the command ends
-- [ ] Stopping the turn stops the command
+- [x] A command over its time, memory or process limit is stopped, and the agent is told which limit
+- [x] A program left in the background, also one that detached itself, is gone when the command ends
+- [x] Stopping the turn stops the command
 
 Fail closed
 
-- [ ] If the self-test fails, no command runs
-- [ ] On Windows and Linux the tool does not exist, and the rules never claim it does
+- [x] If the self-test fails, no command runs
+- [x] On Windows and Linux the tool does not exist, and the rules never claim it does
 
 ## Prior art (checked 2027-01-02)
 
@@ -79,6 +79,21 @@ Fail closed
 - A command can read this Mac's name and serial number, but cannot send them anywhere itself.
 - Video encoding uses the processor; the hardware encoder is behind the lock. Final videos still go through the app's render tools.
 - Limits are checked about three times a second, so a short burst can go over.
+- If the app itself crashes, a helper ends the command. A program that detached in the last third of a second before the crash can be missed; it stays locked in.
+- A hostile program that detaches and replaces itself very fast is found by asking macOS about whole groups and the next program numbers. This held in every try, but it is a race, not a guarantee.
+- After a command, files nobody may read get normal access back, and folders nested too deeply to open are removed.
+
+## Found while building
+
+- Claude Code gave up on any app tool after 60 seconds and moved it to the background after 120. Both limits are now raised (`mcp-config.ts`, `adapter.ts`), which also helps other slow app tools.
+- macOS says "yes, you may signal it" for anyone's program that has just ended. The clean-up once ended strangers' groups because of it; now a group is ended only when the group itself was confirmed (`watch.test.ts`).
+- An independent review tried to get out and found five ways (links through cloned folders, outliving the guard, blocking "Go back", moving protected folders in, shared memory) and, on recheck, a self-replacing program. All are closed and have tests (`review-escapes.test.ts`).
+
+## Not checked
+
+- The terminal by hand in the running app, and in an installed (packaged) app.
+- Apple silicon Macs, other macOS versions, and Macs without Apple's developer tools, where `git` and `python3` are missing.
+- Windows and Linux beyond the test that the tool is not there.
 
 ## Out of scope
 
@@ -88,8 +103,8 @@ Internet for named sites, installing packages, a terminal the user types in, Win
 
 Each is one commit with tests; the full check passes after each.
 
-- [ ] 1. Lock profile and environment, with the escape tests
-- [ ] 2. Runner: output, time, memory and process limits, cleaning up
-- [ ] 3. Self-test and fail closed
-- [ ] 4. The tool, its pack, the agent's rules, and leaving it out on Windows
-- [ ] 5. Real-CLI test, independent review, docs and notices
+- [x] 1. Lock profile and environment, with the escape tests
+- [x] 2. Runner: output, time, memory and process limits, cleaning up
+- [x] 3. Self-test and fail closed
+- [x] 4. The tool, its pack, the agent's rules, and leaving it out on Windows
+- [x] 5. Real-CLI test, independent review, docs and notices
