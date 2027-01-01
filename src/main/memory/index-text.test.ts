@@ -48,12 +48,13 @@ describe('memoryIndexText (spec 055 AC-4)', () => {
 
 describe('bearings memory section', () => {
   const state = SessionState.parse({})
+  const record = { direction: '', decisions: '' }
   it('adds a <memory> block after the capped core, outside BEARINGS_MAX', () => {
-    const text = buildBearings({ state, memory: '- a line' })
+    const text = buildBearings({ state, record, memory: '- a line' })
     expect(text.endsWith('<memory>\n- a line\n</memory>')).toBe(true)
   })
   it('omits the section without memory', () => {
-    expect(buildBearings({ state })).not.toContain('<memory>')
+    expect(buildBearings({ state, record })).not.toContain('<memory>')
   })
 })
 

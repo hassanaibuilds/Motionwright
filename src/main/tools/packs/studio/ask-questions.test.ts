@@ -7,6 +7,7 @@ import { createShowPlan } from './show-plan'
 
 const deps = (open?: OpenCard): StudioDeps => ({
   openCard: async () => open,
+  chatLines: async () => [],
   newId: randomUUID,
   now: () => 5,
 })

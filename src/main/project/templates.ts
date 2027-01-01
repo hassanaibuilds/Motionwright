@@ -35,7 +35,10 @@ const DIRECTION = `# Direction
 - Main idea:
 - Audience:
 - Goal:
-- Style:
+- Destination:
+- Length:
+- Tone and style:
+- Must include:
 - Limits:
 - Avoid:
 `

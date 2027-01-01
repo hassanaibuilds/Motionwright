@@ -82,6 +82,14 @@ describe('system prompt', () => {
     expect(harnessRules()).not.toContain('no file access')
   })
 
+  it('spec 066 puts the project files first, updates them before work, and searches before guessing', () => {
+    const rules = harnessRules()
+    expect(rules).toMatch(/Read INDEX\.md first/)
+    expect(rules).toMatch(/update the file first, then do the work/)
+    expect(rules).toMatch(/studio_search_chat or ask\. Never guess/)
+    expect(rules).not.toMatch(/studio_note|studio_update_brief/)
+  })
+
   it('AC-43 builds the main profile by default and refuses an unknown profile', () => {
     expect(buildSystemPrompt(lines, 'main')).toBe(buildSystemPrompt(lines))
     expect(() => buildSystemPrompt(lines, 'researcher')).toThrow('Unknown agent profile')

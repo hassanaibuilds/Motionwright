@@ -21,7 +21,7 @@ export type EngineTurnInput = {
   images?: ModelImage[]
   /** Fixed for the life of the session (cache-safe): harness rules + pack list. */
   systemPrompt: string
-  /** Bearings built from `session.json` every turn: brief, brand kit, plan, notes, loaded tools. */
+  /** Bearings rebuilt every turn: direction and decisions from the project folder, brand kit, plan, loaded tools. */
   bearings: string
   /**
    * Earlier chat, only when the engine cannot continue its own session (lost, or a different engine):

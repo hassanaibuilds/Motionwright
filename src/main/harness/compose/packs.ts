@@ -17,6 +17,7 @@ import type { OpenCard } from '../../tools/packs/studio/deps'
 import { createVideoPack } from '../../tools/packs/video'
 import { childEnv } from '../../claude/probe'
 import type { ChatLog } from '../ports'
+import { blockLines } from '../turn/transcript-lines'
 import type { Core } from './core'
 import type { MemoryParts } from './memory'
 import type { HarnessDeps } from './types'
@@ -47,6 +48,7 @@ export function composePacks(
   const { host } = deps
   const studio = createStudioPack({
     openCard: openCardOf(core.chat),
+    chatLines: async (id) => (await core.chat.read(id)).blocks.flatMap(blockLines),
     newId: deps.newId ?? randomUUID,
     now: deps.now ?? Date.now,
   })

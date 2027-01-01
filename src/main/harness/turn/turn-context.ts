@@ -1,6 +1,7 @@
 import { TERMINAL_JOB_STATUSES } from '@shared/jobs'
 import type { Job } from '@shared/jobs'
 import type { Session } from '@shared/sessions'
+import { readRecord } from '../../project/record'
 import { buildSystemPrompt, sessionSystemPrompt } from '../prompt/system-prompt'
 import { buildBearings } from './bearings'
 import type { TurnDeps } from './types'
@@ -25,11 +26,13 @@ export const pendingWaits = async (
 
 /**
  * What every turn sends besides the prompt (spec 047 AC-12..AC-16): the session's pinned system prompt and
- * bearings rebuilt from the fresh `session.json`, the applied brand kit and the jobs it waits on.
+ * bearings rebuilt from the project record, the fresh `session.json`, the applied brand kit and the jobs it
+ * waits on. `notices` are lines about the project files the agent should know first.
  */
 export async function turnContext(
   deps: ContextDeps,
   session: Session,
+  notices: readonly string[] = [],
 ): Promise<{ systemPrompt: string; bearings: string }> {
   const systemPrompt = await sessionSystemPrompt(deps.sessionDir(session.id), () =>
     buildSystemPrompt(deps.catalog.packLines(), session.profile),
@@ -38,6 +41,14 @@ export async function turnContext(
   const brandKit = kitId ? await deps.brandSummary(kitId).catch(() => undefined) : undefined
   const waitingJobs = await knownJobs(deps, session.state.waitingOn)
   const memory = await deps.memoryIndex?.(session).catch(() => undefined)
-  const bearings = buildBearings({ state: session.state, brandKit, waitingJobs, memory })
+  const record = await readRecord(deps.sessionDir(session.id))
+  const bearings = buildBearings({
+    state: session.state,
+    record,
+    notices: [...notices, ...record.problems],
+    brandKit,
+    waitingJobs,
+    memory,
+  })
   return { systemPrompt, bearings }
 }

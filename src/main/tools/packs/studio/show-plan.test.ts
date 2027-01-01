@@ -7,6 +7,7 @@ describe('studio_show_plan (spec 052)', () => {
   it('AC-6: emits a plan card, sets state.plan (not done) and returns needs-input', async () => {
     const tool = createShowPlan({
       openCard: async () => undefined,
+      chatLines: async () => [],
       newId: randomUUID,
       now: () => 1,
     })

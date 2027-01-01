@@ -70,7 +70,7 @@ export const destinationPresetsManifest = ToolManifest.parse({
   summary:
     'Destination presets: canvas size, ratio, length and safe area for YouTube, Shorts, Reels, Instagram, LinkedIn, posters, ads.',
   description:
-    'Lists the destination presets, or returns one in full: canvas, aspect ratio, deliverable format, maximum length or page count, frame rate, safe area, and each platform limit marked documented (official page and date) or app default. State only documented limits as platform rules. Sizes come from the shared design targets; pass the id to creative tools and to studio_update_brief.',
+    'Lists the destination presets, or returns one in full: canvas, aspect ratio, deliverable format, maximum length or page count, frame rate, safe area, and each platform limit marked documented (official page and date) or app default. State only documented limits as platform rules. Sizes come from the shared design targets; pass the id to creative tools and write it in DIRECTION.md.',
   keywords: [
     'destination',
     'preset',
