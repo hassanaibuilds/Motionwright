@@ -41,7 +41,7 @@ describe.runIf(process.platform === 'darwin')('running a command in the lock', (
   })
 
   it('ends programs left behind, also detached ones with an empty environment', async () => {
-    const detach = `perl -MPOSIX -e 'fork && exit; POSIX::setsid(); fork && exit; %ENV=(); exec "sleep", "${nap(43)}"'`
+    const detach = `node -e 'require("child_process").spawn("sleep",["${nap(43)}"],{detached:true,stdio:"ignore",env:{}}).unref()'`
     const r = await run(`sleep ${nap(44)} & ${detach}; sleep 0.2; echo done`)
     expect(r).toEqual({ code: 0, output: 'done' })
     expect(running(`sleep ${nap(43)}`) + running(`sleep ${nap(44)}`)).toBe(0)

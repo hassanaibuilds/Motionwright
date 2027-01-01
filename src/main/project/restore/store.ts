@@ -7,6 +7,7 @@ import { PlanStep } from '@shared/sessions'
 import { undoChanges } from './apply'
 import { compare } from './compare'
 import { openRepo, pointRef } from './repo'
+import { makeReachable } from '../reachable'
 import type { Repo } from './repo'
 import { MAX_FILE_BYTES, stageFolder } from './stage'
 
@@ -52,6 +53,7 @@ const author = { name: 'Motionwright', email: 'restore@localhost' }
 
 /** A broken index (the app was killed while writing it) only holds what the folder holds: rebuild it. */
 async function stage(repo: Repo, maxBytes: number): Promise<string[]> {
+  await makeReachable(repo.dir) // a script may have been cut off before its own clean-up
   try {
     return await stageFolder(repo, maxBytes)
   } catch {

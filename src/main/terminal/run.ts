@@ -61,7 +61,7 @@ export async function runLocked(cmd: LockedCommand): Promise<LockedResult> {
   const guarded = startGuarded({
     ...cmd,
     fileBytes: limits.fileBytes,
-    userProcesses: before.length + limits.processes + SPARE_PROCESSES,
+    userProcesses: before.programs.length + limits.processes + SPARE_PROCESSES,
     cpuSeconds: Math.ceil(cmd.timeoutMs / 1000) * availableParallelism(),
   })
   const tail = createOutputTail()

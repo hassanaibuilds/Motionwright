@@ -1,27 +1,34 @@
 import { execFile } from 'node:child_process'
 
-export type Proc = { pid: number; memoryBytes: number }
+export type Proc = { pid: number; group: number; memoryBytes: number; ended: boolean }
 
-/** Every running program of this user, from `ps`. */
-export const listProcesses = (): Promise<Proc[]> =>
+/** Every program of this user, and the number macOS gave out last (numbers count up). */
+export type Running = { programs: Proc[]; newest: number }
+
+export const listProcesses = (): Promise<Running> =>
   new Promise((resolve, reject) => {
-    const args = ['-xo', 'pid=,rss=', '-U', String(process.getuid?.() ?? 0)]
-    execFile('/bin/ps', args, { maxBuffer: 4_000_000 }, (error, stdout) => {
+    const args = ['-xo', 'pid=,pgid=,rss=,stat=', '-U', String(process.getuid?.() ?? 0)]
+    const ps = execFile('/bin/ps', args, { maxBuffer: 4_000_000 }, (error, stdout) => {
       if (error) return reject(error)
-      const rows = stdout.trim().split('\n')
-      resolve(
-        rows.flatMap((row) => {
-          const [pid, kb] = row.trim().split(/\s+/).map(Number)
-          return pid ? [{ pid, memoryBytes: (kb ?? 0) * 1024 }] : []
-        }),
-      )
+      const programs = stdout
+        .trim()
+        .split('\n')
+        .flatMap((row) => {
+          const [pid, group, kb, stat = ''] = row.trim().split(/\s+/)
+          if (!Number(pid) || !Number(group)) return []
+          const memoryBytes = Number(kb) * 1024
+          return [
+            { pid: Number(pid), group: Number(group), memoryBytes, ended: stat.startsWith('Z') },
+          ]
+        })
+      resolve({ programs, newest: ps.pid ?? 0 })
     })
   })
 
 /** Ends a program at once; one that is already gone is fine. */
 export const killNow = (pid: number): void => {
   try {
-    process.kill(pid, 'SIGKILL')
+    if (pid > 1) process.kill(pid, 'SIGKILL')
   } catch {
     // Gone already, or not ours.
   }

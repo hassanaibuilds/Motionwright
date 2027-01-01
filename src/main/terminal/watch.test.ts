@@ -17,7 +17,8 @@ it.runIf(process.platform === 'darwin')('never ends the group of a program it fi
   })
   const [line] = (await once(parent.stdout, 'data')) as [Buffer]
   const child = Number(line.toString())
-  const guarded: Pick<Guarded, 'inside' | 'isGuard' | 'endCommand' | 'groups'> = {
+  const guarded: Pick<Guarded, 'child' | 'inside' | 'isGuard' | 'endCommand' | 'groups'> = {
+    child: spawn('true'),
     groups: () => [],
     inside: async (pids) => pids.filter((p) => p === child),
     isGuard: () => false,
@@ -26,7 +27,7 @@ it.runIf(process.platform === 'darwin')('never ends the group of a program it fi
   await createWatch(guarded as Guarded, before, DEFAULT_LIMITS, '/', {
     remember: () => undefined,
   }).sweep()
-  expect((await listProcesses()).some((p) => p.pid === child)).toBe(false)
+  expect((await listProcesses()).programs.some((p) => p.pid === child)).toBe(false)
   expect([parent.exitCode, parent.signalCode]).toEqual([null, null])
   process.kill(-(parent.pid ?? 0), 'SIGKILL')
 })

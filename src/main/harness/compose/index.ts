@@ -30,16 +30,15 @@ export { createClaudeEngine } from './engine'
  * The composition root of the creative harness (BUILD-PLAN phase 2): builds the real W1 to W7 services on
  * one data folder and hands back the IPC handlers plus the boot and quit steps.
  *
- * Boot: `wipeLegacyData → queue.recover → bootHarness → startAutoResume`. Quit: `autoResume.stop() →
- * queue.shutdown()`.
+ * Boot: `wipeLegacyData → queue.recover → bootHarness → startAutoResume`. Quit: `autoResume.stop()` first, so
+ * no turn starts while jobs are shut down, then the terminal, then `queue.shutdown()`.
  */
 export async function createHarness(deps: HarnessDeps) {
   const core = composeCore(deps)
   const busy = createBusy()
   const appControl = composeAppControl(deps, core)
   const memory = composeMemory(deps, core)
-  // The font library is the element service, built with the assets after the packs: reached late.
-  const assetsRef: { current?: Assets } = {}
+  const assetsRef: { current?: Assets } = {} // built after the packs, so the fonts reach it late
   const fonts = composeFonts(deps.fontPorts, () => {
     if (!assetsRef.current) throw new Error('The element library is not ready yet.')
     return assetsRef.current.elementService
@@ -131,7 +130,6 @@ export async function createHarness(deps: HarnessDeps) {
       await dictation?.start()
       void assets.storage.start().catch((e: unknown) => deps.log('trash sweep failed', e))
     },
-    /** Quit order: auto-resume stops first, so no turn starts while jobs are shut down. */
     stop: async (): Promise<void> => {
       autoResume?.stop()
       autoRetry.stop()

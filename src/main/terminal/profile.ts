@@ -71,6 +71,7 @@ const PROTECTED = `/(${PROTECTED_FOLDERS.map(anyCase).join('|')})(/|$)`
  *
  * Less obvious refusals: copying by clone would bring links along; protected names are refused in the temp
  * folder too, or a folder holding them could be moved in; file flags and access lists could block "Go back";
+ * leaving the command's session is refused, so most programs cannot outrun the clean-up (see `watch.ts`);
  * a command may stop only programs it started directly, so it cannot stop or freeze its own guard.
  */
 export function buildLockProfile({ projectDir, tempDir, programs }: LockPaths): string {
@@ -102,5 +103,6 @@ export function buildLockProfile({ projectDir, tempDir, programs }: LockPaths): 
 (deny file-write-setugid)
 (deny file-write-flags)
 (deny file-write-acl)
+(deny syscall-unix (syscall-number SYS_setsid))
 `
 }

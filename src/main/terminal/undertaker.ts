@@ -18,7 +18,10 @@ export function createUndertaker() {
   child.unref()
   return {
     /** What to end, replacing the list before; a negative number is a whole group. */
-    remember: (pids: readonly number[]): void => void child.stdin.write(`${pids.join(' ')}\n`),
+    remember: (pids: readonly number[]): void => {
+      const safe = pids.filter((pid) => Math.abs(pid) > 1) // -1 would mean every program
+      child.stdin.write(`${safe.join(' ')}\n`)
+    },
     /** Closes by itself when the app dies. */
     input: child.stdin,
     /** Everything ended the normal way: forget the list and go. */

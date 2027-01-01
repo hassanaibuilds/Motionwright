@@ -100,7 +100,7 @@ export function startGuarded(input: GuardInput) {
     closed,
     isGuard: (pid: number): boolean => pid === child.pid || pid === helper,
     /**
-     * Which of these programs run inside this lock; undefined when the helper no longer answers, or when it
+     * Which of these programs (or groups, as negative numbers) are inside this lock; undefined when the helper no longer answers, or when it
      * can also reach the app itself: then the lock is open and its answer would name other people's programs.
      */
     inside: (pids: readonly number[]): Promise<number[] | undefined> =>

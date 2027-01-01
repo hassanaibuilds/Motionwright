@@ -1,13 +1,13 @@
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { makeReachable } from '../project/reachable'
 import { buildLockProfile } from './profile'
 import { lockedEnv, writeStarters } from './programs'
 import type { Programs } from './programs'
 import { runLocked } from './run'
 import type { LockedResult } from './run'
 import { findLockProblem } from './self-test'
-import { makeReachable } from './tidy'
 
 export type { LockedResult } from './run'
 export type { StopReason } from './limits'
@@ -49,7 +49,7 @@ async function withTempFolder<T>(use: (folder: string) => Promise<T>): Promise<T
   try {
     return await use(folder)
   } finally {
-    await makeReachable(folder).catch(() => undefined)
+    await makeReachable(folder)
     await rm(folder, { recursive: true, force: true, maxRetries: 2 }).catch(() => undefined)
   }
 }
@@ -75,8 +75,9 @@ export function createTerminal({ programs, buildProfile = buildLockProfile }: De
         timeoutMs: cmd.timeoutMs,
         signal: AbortSignal.any([cmd.signal, closing.signal]),
       })
-      await makeReachable(projectDir)
-      return result
+      const removed = await makeReachable(projectDir)
+      if (removed.length === 0) return result
+      return { ...result, output: `${result.output}\n(Folders nested too deeply were removed.)` }
     })
 
   /** Settles with nothing when the lock holds, or with the limit that kept the test from finishing. */

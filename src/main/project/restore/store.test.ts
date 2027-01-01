@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -28,6 +28,14 @@ beforeEach(async () => {
 })
 
 describe('restore store (spec 066)', () => {
+  it.runIf(process.platform !== 'win32')('takes a point past a file nobody may read', async () => {
+    await chmod(join(work, 'DIRECTION.md'), 0)
+    await store.take(session, 't1', [])
+    await put('DIRECTION.md', 'loud')
+    await store.restore(session, 't1', 'safe', [])
+    expect(await text('DIRECTION.md')).toBe('bold')
+  })
+
   it('puts back changed, new and deleted files, byte for byte, and the plan', async () => {
     await store.take(session, 't1', [step])
     await put('video/a/index.html', '<h1>two</h1>')

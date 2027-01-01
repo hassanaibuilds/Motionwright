@@ -13,8 +13,9 @@ describe.runIf(process.platform === 'darwin')('escapes found in review', () => {
     kit = await createLockKit()
   })
   afterAll(() => kit.remove())
-  const detached = (code: string) =>
-    `perl -MPOSIX -e 'fork && exit; POSIX::setsid(); ${code}' </dev/null >/dev/null 2>&1`
+  /** Starts a program in a session of its own. */
+  const detached = (program: string, arg: string) =>
+    `node -e 'require("child_process").spawn("${program}",["${arg}"],{detached:true,stdio:"ignore",env:{}}).unref()'`
 
   it('cannot bring links in by cloning a folder', async () => {
     await symlink('/etc', join(kit.projectDir, 'mine'))
@@ -35,12 +36,34 @@ describe.runIf(process.platform === 'darwin')('escapes found in review', () => {
   it('cannot stop or freeze its guard, and a detached program still ends', async () => {
     const r = await runInKit(
       kit,
-      `${detached(`exec "sleep", "${nap(52)}"`)}; kill -9 $PPID; kill -STOP $(($$+1)) $(($$+2)); bash -c 'kill -9 -1'; sleep 0.2; echo end`,
+      `${detached('sleep', nap(52))}; kill -9 $PPID; kill -STOP $(($$+1)) $(($$+2)); bash -c 'kill -9 -1'; sleep 0.2; echo end`,
     )
     expect(r).toMatchObject({ code: 0 })
     expect(r.output).toMatch(/not permitted[^]*end$/)
     expect(running(nap(52))).toBe(0)
   })
+
+  it('ends a detached program that keeps replacing itself', async () => {
+    const late = join(kit.projectDir, 'late')
+    const hop = `$SIG{CHLD}="IGNORE"; $t=time; while(time-$t<4){ fork && exit; select(undef,undef,undef,0.002) } open(F,">late")`
+    await writeFile(join(kit.projectDir, 'hop.pl'), hop)
+    // Same group all the time, and a new session for every step through the flag setsid itself cannot stop.
+    const again = `import os,sys,time
+if time.time()<float(sys.argv[1]): os.posix_spawn(sys.executable,[sys.executable,"-S","hop.py",sys.argv[1]],os.environ,setsid=True)
+else: open("late","w")`
+    await writeFile(join(kit.projectDir, 'hop.py'), again)
+    const starts = [
+      detached('perl', 'hop.pl'),
+      '/usr/bin/python3 -S hop.py $(($(date +%s)+4)) 2>/dev/null',
+    ]
+    for (const start of starts)
+      expect(await runInKit(kit, `${start}; echo started`)).toMatchObject({
+        code: 0,
+        output: 'started',
+      })
+    await sleep(5_500)
+    expect(await stat(late).catch(() => 'absent')).toBe('absent')
+  }, 20_000)
 
   it('can still stop a program it started itself', async () => {
     const r = await runInKit(kit, 'sleep 60 & kill $!; wait $! 2>/dev/null; echo "$?"')
@@ -72,7 +95,7 @@ describe.runIf(process.platform === 'darwin')('escapes found in review', () => {
     const terminal = createTerminal({ programs: async () => ({ node: process.execPath }) })
     const going = terminal.run({
       projectDir: kit.projectDir,
-      command: `${detached(`exec "sleep", "${nap(53)}"`)}; sleep ${nap(53)}`,
+      command: `${detached('sleep', nap(53))}; sleep ${nap(53)}`,
       timeoutMs: 20_000,
       signal: new AbortController().signal,
     })
