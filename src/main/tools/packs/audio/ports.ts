@@ -1,6 +1,7 @@
 import type { BrandVoice } from '@shared/brand-voice'
 import { notImplemented } from '../../../harness/not-implemented'
 import type { SpeakProgress } from './clone/eta'
+import type { SplitAudio } from './split-audio'
 import type { Mood, ScriptLine, Sentence, Word } from './schemas'
 
 /** Per call limits for the speech sidecar: cancel kills the process; `timeoutMs` bounds one call. */
@@ -61,6 +62,8 @@ export type AudioRunnerDeps = {
   voice: () => Promise<Voice | undefined>
   transcriber: () => Promise<Transcriber | undefined>
   music: Music
+  /** Cuts a long recording into pieces for the transcriber; default is ffmpeg from the Setup page (tests inject a fake). */
+  splitAudio?: SplitAudio | undefined
 }
 
 export const liveAudioToolDeps: AudioToolDeps = {
