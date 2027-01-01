@@ -1,7 +1,7 @@
 ---
 id: 065
 title: Director harness core (umbrella for build step 1)
-status: draft # draft | approved | in-progress | done
+status: approved # draft | approved | in-progress | done
 ---
 
 ## Goal

@@ -1,7 +1,7 @@
 ---
 id: 066
 title: Project record, file editing and restore points
-status: draft # draft | approved | in-progress | done
+status: in-progress # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -94,7 +94,7 @@ Each is one commit with tests; `pnpm check` passes after each.
 - [ ] 7. Finished-work and decisions checks
 - [ ] 8. Memory wipe and restart scenarios; user guide, glossary, notices
 
-## Open questions (approve or change)
+## Decided with the owner (2027-01-02)
 
 1. "Go back" returns to before a turn, so later turns' file changes are undone too.
 2. `studio_update_brief` and `studio_note` are removed; `DIRECTION.md` and `DECISIONS.md` replace them.
