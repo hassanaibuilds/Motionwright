@@ -10,7 +10,7 @@ const out = { id: OID, kind: 'image', title: 'LinkedIn post' } as Output
 const job = (status: Job['status'], handles = [{ outputId: OID, versionId: 'v2' }]): Job =>
   ({ sessionId: SID, status, result: { summary: 'ok', handles } }) as Job
 
-function setup(existing: ChatBlock[] = []) {
+function setup(existing: ChatBlock[] = [], resumes = false) {
   const added: ChatBlock[] = []
   const post = createOutputBlocks({
     chat: {
@@ -21,6 +21,7 @@ function setup(existing: ChatBlock[] = []) {
       read: async () => ({ blocks: [...existing, ...added], lastSeq: 0 }),
     },
     getOutput: async () => out,
+    resumes: () => resumes,
     now: () => 5,
     newId: () => 'b1',
   })
@@ -74,5 +75,19 @@ describe('problem card on failure', () => {
       detail: 'Engine crashed',
       canRetry: true,
     })
+  })
+})
+
+describe('interrupted jobs', () => {
+  const cut = { ...job('interrupted', []), id: 'j1', label: 'Voiceover' } as Job
+  it('posts no card when the app will carry the job on by itself', async () => {
+    const { post, added } = setup([], true)
+    await post(cut)
+    expect(added).toEqual([])
+  })
+  it('posts a card when the job stays stopped', async () => {
+    const { post, added } = setup([], false)
+    await post(cut)
+    expect(added).toMatchObject([{ type: 'problem', jobId: 'j1' }])
   })
 })

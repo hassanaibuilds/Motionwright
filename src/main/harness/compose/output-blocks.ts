@@ -6,12 +6,15 @@ import type { ChatLog } from '../ports'
 export type OutputBlocksDeps = {
   chat: Pick<ChatLog, 'add' | 'read'>
   getOutput: (sessionId: string, outputId: string) => Promise<Output | undefined>
+  /** True when the app will run this interrupted job again by itself (spec 054 AC-13). */
+  resumes: (job: Job) => boolean
   now?: () => number
   newId?: () => string
 }
 
 /**
- * When a job fails, posts one `problem` chat block with its error. When a job finishes with outputs, posts one `output` chat block per version it made, so the chat shows the
+ * When a job fails, or is interrupted and will not be carried on, posts one `problem` chat block with its
+ * error. When a job finishes with outputs, posts one `output` chat block per version it made, so the chat shows the
  * result (an inline preview card) without a trip to the Gallery. A version already in the chat is skipped, so a
  * repeated or replayed `done` change adds nothing. Failures are swallowed: a missing card never fails a job.
  */
@@ -20,7 +23,7 @@ export function createOutputBlocks(deps: OutputBlocksDeps): (job: Job) => Promis
   const newId = deps.newId ?? randomUUID
   let tail: Promise<void> = Promise.resolve()
   const post = async (job: Job): Promise<void> => {
-    const failed = job.status === 'failed' || job.status === 'interrupted'
+    const failed = job.status === 'failed' || (job.status === 'interrupted' && !deps.resumes(job))
     const handles = job.status === 'done' ? (job.result?.handles ?? []) : []
     if (handles.length === 0 && !failed) return
     try {
