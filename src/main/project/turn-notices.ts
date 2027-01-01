@@ -12,14 +12,15 @@ const names = (files: readonly FileChange[]): string => {
 }
 
 /**
- * What the agent should know first: blocks added after its last turn that did not fail (a "Go back", a
- * broken project rule), then files changed by someone else.
+ * What the agent should know first: blocks added after turn `told`, the last one that reached it and did
+ * not fail (a "Go back", a broken project rule), then files changed since then.
  */
 export const noticeLines = (
   chat: readonly ChatBlock[],
   changed: readonly FileChange[],
+  told: string | undefined,
 ): string[] => {
-  const last = chat.findLastIndex((b) => b.type === 'turn' && b.state !== 'failed')
+  const last = chat.findLastIndex((b) => b.type === 'turn' && b.id === told)
   const since = chat.slice(last + 1)
   const back = since.some((b) => b.type === 'changes' && b.source === 'go-back')
   return [
@@ -31,7 +32,7 @@ export const noticeLines = (
     ...since.flatMap((b) => (b.type === 'notice' && b.topic === 'project' ? [b.text] : [])),
     ...(changed.length > 0
       ? [
-          `Changed since your last turn, not by you (${back ? 'by "Go back", ' : ''}by the user or by a finished job): ${names(changed)}. Read these files before you edit them and keep the user's changes.`,
+          `Changed since your last complete turn (${back ? 'by "Go back", ' : ''}by the user, a finished job or a turn that failed): ${names(changed)}. Read these files before you edit them and keep the user's changes.`,
         ]
       : []),
   ]

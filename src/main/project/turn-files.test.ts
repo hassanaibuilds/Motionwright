@@ -103,6 +103,47 @@ describe('project files around a turn (spec 066)', () => {
     expect(k.engine.turns[3]?.bearings).not.toContain('FACTS.md (changed)')
   })
 
+  it('still tells about a "Go back" after a turn that was stopped before it reached the agent', async () => {
+    const k = await kit(async () => undefined)
+    await k.say('one')
+    await k.rig.chat.add(k.id, changesBlock(1, 'c', 'p', 'go-back', []))
+    const t = { type: 'turn', at: 2, id: 'never-ran', startedAt: 1, endedAt: 2 } as const
+    await k.rig.chat.add(k.id, { ...t, state: 'stopped' })
+    await k.say('two')
+    expect(k.engine.turns[1]?.bearings).toContain('pressed "Go back"')
+  })
+
+  it('reports hand edits made after a failed first turn', async () => {
+    const k = await kit(
+      async () => undefined,
+      undefined,
+      (i) => (i === 0 ? [{ fail: 'crash' }] : []),
+    )
+    await k.say('one')
+    await writeFile(join(k.dir, 'FACTS.md'), 'by hand')
+    await k.say('two')
+    expect(k.engine.turns[1]?.bearings).toContain('FACTS.md (changed)')
+  })
+
+  it('reports hand edits later when they could not be read before this turn', async () => {
+    const real = createRestoreStore()
+    let broken = false
+    const k = await kit(async () => undefined, {
+      ...real,
+      take: async (dir, id, plan) => {
+        if (broken && id !== 'seen' && id !== 'ended') throw new Error('locked')
+        await real.take(dir, id, plan)
+      },
+    })
+    await k.say('one')
+    await writeFile(join(k.dir, 'FACTS.md'), 'by hand')
+    broken = true
+    await k.say('two')
+    broken = false
+    await k.say('three')
+    expect(k.engine.turns[2]?.bearings).toContain('FACTS.md (changed)')
+  })
+
   it('tells the next turn that files were put back', async () => {
     const k = await kit(async () => undefined)
     await k.say('one')

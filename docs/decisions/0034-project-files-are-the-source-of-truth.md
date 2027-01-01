@@ -1,6 +1,6 @@
 # 0034. Project files are the source of truth
 
-- Status: accepted (not built yet; spec 066)
+- Status: accepted (built in spec 066)
 - Date: 2027-01-02
 - Replaces: parts of 0011 (point 5, "a compact summary is given on every turn") and 0023 (bearings built only from `session.json`)
 - Research: `docs/research/director-harness-rnd.md` (D7, D8, Part 7)

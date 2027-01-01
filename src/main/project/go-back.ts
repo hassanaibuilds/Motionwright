@@ -5,6 +5,7 @@ import type { AutoRetry } from '../harness/turn/auto-retry'
 import type { TurnRunnerService } from '../harness/turn/types'
 import type { SessionStore } from '../sessions/store'
 import type { RestoreStore } from './restore/store'
+import { closeGoBack, openGoBack, recoverGoBack } from './go-back-open'
 import { changesBlock } from './turn-notices'
 
 export const JOB_ACTIVE =
@@ -12,7 +13,7 @@ export const JOB_ACTIVE =
 export const WAITING_TO_RETRY = 'This chat is waiting to carry on. Cancel the wait, then go back.'
 
 export type GoBackDeps = {
-  restore: Pick<RestoreStore, 'restore'>
+  restore: Pick<RestoreStore, 'restore' | 'take' | 'diff'>
   sessionDir: (sessionId: string) => string
   sessions: Pick<SessionStore, 'get' | 'update'>
   jobs: Pick<JobQueue, 'list'>
@@ -42,16 +43,24 @@ export const createGoBack =
       const safetyId = deps.newId()
       const { plan: before } = session.state
       const dir = deps.sessionDir(sessionId)
-      const { changed, kept, plan } = await deps.restore.restore(dir, pointId, safetyId, before)
-      await deps.sessions.update(sessionId, (s) => ({ state: { ...s.state, plan } }))
-      const stamp = () => ({ at: deps.now(), id: deps.newId() })
-      if (changed.length > 0 || JSON.stringify(plan) !== JSON.stringify(before)) {
-        const { at, id } = stamp()
-        await deps.chat.add(sessionId, changesBlock(at, id, safetyId, 'go-back', changed))
+      await recoverGoBack(deps, sessionId) // one that was cut off before keeps its own Undo
+      await openGoBack(dir, safetyId)
+      try {
+        const { changed, kept, plan } = await deps.restore.restore(dir, pointId, safetyId, before)
+        await deps.sessions.update(sessionId, (s) => ({ state: { ...s.state, plan } }))
+        const stamp = () => ({ at: deps.now(), id: deps.newId() })
+        if (changed.length > 0 || JSON.stringify(plan) !== JSON.stringify(before)) {
+          const { at, id } = stamp()
+          await deps.chat.add(sessionId, changesBlock(at, id, safetyId, 'go-back', changed))
+        }
+        if (kept.length > 0) {
+          const text = `These files could not be put back and were left as they are: ${kept.join(', ')}`
+          await deps.chat.add(sessionId, { type: 'note', ...stamp(), text })
+        }
+        await closeGoBack(dir)
+        return changed
+      } catch (err) {
+        await recoverGoBack(deps, sessionId).catch(() => undefined)
+        throw err
       }
-      if (kept.length > 0) {
-        const text = `These files could not be put back and were left as they are: ${kept.join(', ')}`
-        await deps.chat.add(sessionId, { type: 'note', ...stamp(), text })
-      }
-      return changed
     })

@@ -19,6 +19,7 @@ const PointInfo = z.object({
 type PointInfo = z.infer<typeof PointInfo>
 
 export type Restored = {
+  /** What the restore did to the folder: a file made since the point is `deleted`. */
   changed: FileChange[]
   /** Files that could not be put back. */
   kept: string[]
@@ -43,6 +44,9 @@ export type RestoreStore = {
 }
 
 export const NO_POINT = 'There is no restore point for this turn.'
+
+const UNDONE = { added: 'deleted', deleted: 'added', changed: 'changed' } as const
+const undone = (c: FileChange): FileChange => ({ path: c.path, change: UNDONE[c.change] })
 
 const author = { name: 'Motionwright', email: 'restore@localhost' }
 
@@ -107,7 +111,8 @@ export function createRestoreStore({ maxBytes = MAX_FILE_BYTES } = {}): RestoreS
         const changed = await compare(repo, git.TREE({ ref: oid }), git.STAGE())
         const keep = [...target.leftOut, ...safety.leftOut]
         const kept = await undoChanges(repo, oid, changed, keep)
-        return { changed: changed.filter((c) => !kept.includes(c.path)), kept, plan: target.plan }
+        const done = changed.filter((c) => !kept.includes(c.path)).map(undone)
+        return { changed: done, kept, plan: target.plan }
       }),
   }
 }

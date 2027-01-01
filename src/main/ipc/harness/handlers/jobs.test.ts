@@ -73,4 +73,17 @@ describe('jobs IPC handlers', () => {
     expect(queue.cancel).not.toHaveBeenCalled()
     expect(queue.retry).not.toHaveBeenCalled()
   })
+
+  it('retry waits until the chat may start work again (spec 066)', async () => {
+    const { queue } = setup()
+    let release = (): void => undefined
+    const ready = vi.fn(() => new Promise<void>((r) => (release = r)))
+    const invoke = ipcFor(jobsHandlers({ queue, ready, afterRetry: () => {}, log: () => {} }))
+    const retried = invoke('jobs:retry', { jobId: ID })
+    await vi.waitFor(() => expect(ready).toHaveBeenCalledWith(job().sessionId))
+    expect(queue.retry).not.toHaveBeenCalled()
+    release()
+    await retried
+    expect(queue.retry).toHaveBeenCalledWith(ID)
+  })
 })

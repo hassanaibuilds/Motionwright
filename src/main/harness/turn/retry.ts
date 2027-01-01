@@ -8,6 +8,8 @@ export const TURN_RUNNING = 'A turn is already running in this chat.'
 
 type RetryDeps = {
   chat: Pick<ChatLog, 'read'>
+  /** Waits for a running hold ("Go back"), so an automatic retry due just then is not lost. */
+  ready: (sessionId: string) => Promise<void>
   isBusy: (sessionId: string) => boolean
   /** The last batch the session delivered in this app run. */
   lastBatch: (sessionId: string) => InboxItem[] | undefined
@@ -22,6 +24,7 @@ type RetryDeps = {
 export const createRetry =
   (deps: RetryDeps) =>
   async (sessionId: string): Promise<void> => {
+    await deps.ready(sessionId)
     if (deps.isBusy(sessionId)) throw new Error(TURN_RUNNING)
     const { blocks } = await deps.chat.read(sessionId)
     const lastTurn = blocks.findLast((b) => b.type === 'turn')

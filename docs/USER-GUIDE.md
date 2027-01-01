@@ -4,7 +4,7 @@ Motionwright is a desktop app where you chat with an agent that makes videos, im
 
 This guide covers the app as it is in this repository today. Motionwright is in **early release**: version 0.1.1 has unsigned installers for macOS and Windows, and the Library shows voices only; see [What is not built yet](#what-is-not-built-yet).
 
-Contents: [Before you start](#before-you-start) · [First run](#first-run) · [Making something](#making-something) · [The composer](#the-composer) · [While the agent works](#while-the-agent-works) · [Chats and tabs](#chats-and-tabs) · [Voice dictation](#voice-dictation) · [Brand kits](#brand-kits) · [Voices](#voices) · [Gallery and more](#gallery-collections-storage-and-activity) · [Memory](#memory) · [Settings](#settings) · [Your data and privacy](#your-data-and-privacy) · [Troubleshooting](#troubleshooting)
+Contents: [Before you start](#before-you-start) · [First run](#first-run) · [Making something](#making-something) · [The composer](#the-composer) · [While the agent works](#while-the-agent-works) · [Project files and Go back](#project-files-and-go-back) · [Chats and tabs](#chats-and-tabs) · [Voice dictation](#voice-dictation) · [Brand kits](#brand-kits) · [Voices](#voices) · [Gallery and more](#gallery-collections-storage-and-activity) · [Memory](#memory) · [Settings](#settings) · [Your data and privacy](#your-data-and-privacy) · [Troubleshooting](#troubleshooting)
 
 ## Before you start
 
@@ -85,6 +85,7 @@ What you see in the chat:
 - **Confirm cards** for anything that changes your settings or downloads something: **Do it** or **Cancel**.
 - **Option cards** for colour palettes (**Use this palette**) and fonts (**Heading**, **Body** or **Both**).
 - **Artifact cards** for each thing it made. Open one to see the preview with its version list, **Copy file path** and **Close**. Every edit makes a new version.
+- **Changed N files** after a turn that changed the project's files: open it to see the list. See [Project files and Go back](#project-files-and-go-back).
 - **Errors** with **Retry**.
 
 A chat's status shows in the sidebar: Working, Needs you, Done, Failed, Idle or Paused. **Needs you** means the agent is waiting for an answer.
@@ -92,11 +93,22 @@ A chat's status shows in the sidebar: Working, Needs you, Done, Failed, Idle or 
 At the top of a chat:
 
 - **Pause** holds this chat's work; **Continue** resumes it.
+- **Open project folder** shows this chat's files in Finder or Explorer.
 - **Don't use memory in this chat** keeps this chat out of the agent's memory.
 
 **Queue** in the bottom bar opens the job queue: renders, exports and voiceovers waiting or running, with Cancel, Pause chat, Continue and Retry. **Pause all** holds every waiting job.
 
 If the app closes, the connection drops or you hit a Claude usage limit, the agent carries on afterwards by itself. You can turn that off in Settings (**Carry on after a break**); it uses your Claude usage without asking.
+
+## Project files and Go back
+
+Each chat has its own project folder. The agent keeps the work there: the files of your videos and images, and a few plain text files it reads on every turn, such as `DIRECTION.md` (the idea, audience and style) and `DECISIONS.md` (what you approved or rejected). That is how it remembers your project in a long chat or after a restart. It can read and change files in this folder only.
+
+- **Edit by hand.** Press **Open project folder** and change any file. The agent is told which files changed on its next turn.
+- **Go back.** Under **Changed N files**, press **Go back** to return every file to how it was before that turn. Everything since then is undone too: later turns, your own edits and files made by jobs. Finished videos, their versions and the chat stay. It works while nothing is running in the chat.
+- **Undo** under **Put back N files** takes a "Go back" back.
+- Files over 50 MB and links are not saved for "Go back"; it leaves them as they are.
+- If the agent changes or removes an earlier decision, or lists work as finished whose file is missing, the chat says so.
 
 ## Chats and tabs
 

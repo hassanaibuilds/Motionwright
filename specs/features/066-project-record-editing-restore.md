@@ -1,7 +1,7 @@
 ---
 id: 066
 title: Project record, file editing and restore points
-status: in-progress # draft | approved | in-progress | done
+status: done # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -30,34 +30,34 @@ Umbrella: 065. ADRs 0033, 0034. R&D Parts 7, 13, 14.
 
 Editing and limits
 
-- [ ] The agent reads and edits a file in the project folder with its own file tools
-- [ ] With the real `claude` CLI: reading or writing outside the folder (`session.json`, another chat, the home folder, a `../` path, a link leading out) is refused
-- [ ] Editing a video, audio, picture or font file, or anything in `renders/`, is refused
-- [ ] One writer: no second turn or "Go back" runs on a project while a turn or job of that chat is active
+- [x] The agent reads and edits a file in the project folder with its own file tools
+- [x] With the real `claude` CLI: reading or writing outside the folder (`session.json`, another chat, the home folder, a `../` path, a link leading out) is refused
+- [x] Editing a video, audio, picture or font file, or anything in `renders/`, is refused
+- [x] One writer: no second turn or "Go back" runs on a project while a turn or job of that chat is active
 
 Record and memory
 
-- [ ] A new chat gets the record files; `PROJECT.json` stores language `en` and text direction `ltr`, and accepts `ur` with `rtl`
-- [ ] Every turn carries `DIRECTION.md` and `DECISIONS.md` in full. Over 12,000 characters they are still sent whole, and the agent is told to ask the user to shorten them
-- [ ] The rules tell the agent to read the index first, update files before working on a new instruction, and search the chat instead of guessing; a search tool for this chat exists
-- [ ] A turn that changes or removes an earlier entry in `DECISIONS.md` is shown to the user and told to the agent
-- [ ] Memory wipe halfway (test 5): with a new engine session and no transcript, the agent names the same idea, decisions and next task, and repeats no finished work
-- [ ] Long chat and app restart (test 6): the first idea and every decision are still sent
-- [ ] An item listed as finished whose file does not exist is reported (test 7)
+- [x] A new chat gets the record files; `PROJECT.json` stores language `en` and text direction `ltr`, and accepts `ur` with `rtl`
+- [x] Every turn carries `DIRECTION.md` and `DECISIONS.md` in full. Over 12,000 characters they are still sent whole, and the agent is told to ask the user to shorten them
+- [x] The rules tell the agent to read the index first, update files before working on a new instruction, and search the chat instead of guessing; a search tool for this chat exists
+- [x] A turn that changes or removes an earlier entry in `DECISIONS.md` is shown to the user and told to the agent
+- [x] Memory wipe halfway (test 5): with a new engine session and no transcript, the agent names the same idea, decisions and next task, and repeats no finished work
+- [x] Long chat and app restart (test 6): the first idea and every decision are still sent
+- [x] An item listed as finished whose file does not exist is reported (test 7)
 
 Restore
 
-- [ ] After a bad edit, one "Go back" returns every text and asset file, including new and deleted ones, to how it was before that turn (test 8)
-- [ ] "Go back" itself can be undone
-- [ ] Rendered outputs, their versions and the chat history are kept
-- [ ] The next turn tells the agent that files were put back, so it reads them again
+- [x] After a bad edit, one "Go back" returns every text and asset file, including new and deleted ones, to how it was before that turn (test 8)
+- [x] "Go back" itself can be undone
+- [x] Rendered outputs, their versions and the chat history are kept
+- [x] The next turn tells the agent that files were put back, so it reads them again
 
 Old chats and hand edits
 
-- [ ] An old chat opens as before. On its next turn the record is created, seeded from its brief, notes and plan; its videos are unchanged
-- [ ] An old chat gets the new rules (today its first system prompt, "no file access", is pinned for life)
-- [ ] If the old engine session cannot be continued from the new folder, the chat carries on from its transcript without an error
-- [ ] Files the user changed by hand are listed to the agent on the next turn, are in that turn's restore point, and are not overwritten unread
+- [x] An old chat opens as before. On its next turn the record is created, seeded from its brief, notes and plan; its videos are unchanged
+- [x] An old chat gets the new rules (today its first system prompt, "no file access", is pinned for life)
+- [x] If the old engine session cannot be continued from the new folder, the chat carries on from its transcript without an error
+- [x] Files the user changed by hand are listed to the agent on the next turn, are in that turn's restore point, and are not overwritten unread
 
 ## Prior art (checked 2027-01-02)
 
@@ -73,9 +73,15 @@ File limits use the CLI's own [permission rules](https://code.claude.com/docs/en
 
 ## Not checked yet
 
-- The permission rules are from the docs; task 1 proves them with the real CLI. If they do not hold, stop and come back to the owner.
-- Windows path rules and links.
-- How fast isomorphic-git is with many or large files.
+- Windows: path rules, links and locked files.
+- The new buttons by hand in the running app; tests cover their text and the code behind them.
+
+## Measured and known limits
+
+- The file limits hold with the real CLI 2.1.358 on macOS (`file-access.real.test.ts`), capital extensions included.
+- Restore points, 1,000 files plus one of 45 MB, on the owner's Mac: first 2.2 s, later about 0.1 s, "Go back" 0.1 s.
+- "One writer" covers turns and "Go back". As before, the user can still chat while a render job runs.
+- A file edited by hand while a turn runs is listed with that turn's changes. Claude Code itself refuses to edit a file that changed after it was read.
 
 ## Out of scope
 
@@ -92,7 +98,7 @@ Each is one commit with tests; `pnpm check` passes after each.
 - [x] 5. Take a point each turn; `changes` block; hand-edit notice
 - [x] 6. "Go back" and "Open project folder": IPC and UI
 - [x] 7. Finished-work and decisions checks
-- [ ] 8. Memory wipe and restart scenarios; user guide, glossary, notices
+- [x] 8. Memory wipe and restart scenarios; user guide, glossary, notices
 
 ## Decided with the owner (2027-01-02)
 

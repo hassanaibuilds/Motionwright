@@ -26,7 +26,10 @@ async function fakeTrash() {
 }
 
 const fakeUse = async () => ({ ok: true, message: 'ok', saved: false })
-const fakeKitFont = { setKitFont: async () => ({ ok: true, message: 'ok' }), addKitFontFile: async () => null }
+const fakeKitFont = {
+  setKitFont: async () => ({ ok: true, message: 'ok' }),
+  addKitFontFile: async () => null,
+}
 
 describe('AC-27 brand viewer IPC handlers', () => {
   it('list, get and delete go through the store and match the contract', async () => {

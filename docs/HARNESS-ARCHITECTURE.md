@@ -45,7 +45,7 @@ The cross-cutting schemas and ports are listed in `docs/BUILD-PLAN.md` (Kernel).
 
 ## Key flows
 
-- **Turn:** user msg → TurnRunner injects bearings → engine streams → normalised items (thread → turn → item: start/delta/complete) → UI. **Today** bearings come from `session.json` (not chat history, survives compaction); **target:** a restore point is taken first, and bearings point at the project record files (ADR 0034).
+- **Turn:** user msg → TurnRunner injects bearings → engine streams → normalised items (thread → turn → item: start/delta/complete) → UI. A restore point of the project folder is taken first (`src/main/project/`). Bearings are `DIRECTION.md` and `DECISIONS.md` in full plus app state from `session.json`, never chat history, so they survive compaction (ADR 0034).
 - **Tool loading:** a session starts with core tools (≤ 10) + discovery tools. Agent calls `tools_find(query)` → short cards → `tools_load(names)` (returns the pack skill on first load); loaded tools are listed from the next turn, `tools_run` covers the current turn. Core tools and system prompt fixed per session (cache-safe).
 - **Long jobs:** a tool enqueues and returns `{jobId, position}` immediately; the agent ends its turn. On completion the harness sends a `<background-result>` message that resumes the session (`--resume`). Jobs persist; those running at a crash become `interrupted`. Per-session pending cap.
 - **Verify loop (today, replaced by ADR 0035):** creative tools return handles + small previews. `verify_*` tools run code checks (overflow, safe area, contrast, timing, brand palette) then return a contact sheet. Capped at 3 passes. **Target:** quality gate with four results, one fix round and one re-check by an independent reviewer.

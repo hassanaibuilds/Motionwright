@@ -14,6 +14,8 @@ export type JobsHandlerDeps = {
    * job, logs the error with `log`, and does not cancel the job.
    */
   afterRetry: (job: Job) => Promise<void> | void
+  /** Waits until the chat may start work again (a "Go back" is rewriting its files, spec 066). */
+  ready?: (sessionId: string) => Promise<void>
   log: (message: string, error: unknown) => void
 }
 
@@ -24,6 +26,7 @@ export type JobsHandlerDeps = {
 export const jobsHandlers = ({
   queue,
   afterRetry,
+  ready,
   log,
 }: JobsHandlerDeps): Pick<HarnessHandlers, JobsChannels> => ({
   'jobs:list': async ({ sessionId }) =>
@@ -34,6 +37,8 @@ export const jobsHandlers = ({
   },
   'jobs:cancel': async ({ jobId }) => summary(await queue.cancel(jobId)),
   'jobs:retry': async ({ jobId }) => {
+    const old = ready && (await queue.get(jobId))
+    if (old) await ready(old.sessionId)
     const job = await queue.retry(jobId)
     try {
       await afterRetry(job)

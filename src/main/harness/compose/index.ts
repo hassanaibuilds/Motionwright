@@ -118,7 +118,7 @@ export async function createHarness(deps: HarnessDeps) {
       await wipeLegacyData(deps.dataDir)
       await queue.recover()
       const { resetIds } = await bootHarness(core.store, queue)
-      for (const id of resetIds) await files.recover(id)
+      for (const { id } of await core.store.list()) await files.recover(id)
       stopBusy = busy.start(queue, runner)
       autoResume = await startResume(bootedAt)
       await autoRetry.rearm()

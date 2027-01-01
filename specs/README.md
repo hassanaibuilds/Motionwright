@@ -31,8 +31,8 @@ Earlier specs (001–045) described the generation-based app and were removed on
 | 051 | Creative packs | done |
 | 052 | Support packs | done |
 | 053 | Outputs, elements and asset pages | done |
-| 065 | Director harness core (umbrella) | approved |
-| 066 | Project record, file editing and restore points | in-progress |
+| 065 | Director harness core (umbrella) | in-progress |
+| 066 | Project record, file editing and restore points | done |
 
 ## Skills mapped to the workflow (Matt Pocock, in `.claude/skills/`)
 

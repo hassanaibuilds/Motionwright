@@ -6,13 +6,12 @@ import type { TurnDeps, TurnRunnerService } from './types'
 import type { Batch } from './batch-prompt'
 import { runTurn, type TurnEnv } from './run-turn'
 import { createHold } from './hold'
+import type { Live } from './hold'
 import { createRetry } from './retry'
 import { finishLoop } from './loop-end'
 
 export { RETRY_NOTE, STEER_NOTE } from './batch-prompt'
 export { NOTHING_TO_RETRY, TURN_RUNNING } from './retry'
-
-export type Live = { ctrl?: AbortController; cancelled: boolean; idle: (() => void)[] }
 
 /**
  * The turn runner (ADR 0020, 0022, 0023; spec 047 AC-16..AC-28, AC-34..AC-36, AC-38..AC-42). Per session at
@@ -20,10 +19,8 @@ export type Live = { ctrl?: AbortController; cancelled: boolean; idle: (() => vo
  * `createTurnLimiter`). A session's loop delivers everything waiting as one turn (`run-turn.ts`), then the
  * next batch, then sets the end status (`loop-end.ts`). W1 is the only writer of `status`/`unread` apart
  * from W4's `markRead` and boot reset; a deleted session makes every write a quiet no-op.
- *
- * `send` resolves once the message is accepted, never when the turn ends (`idle` waits). While busy, `queue`
- * waits in the inbox and `interrupt` aborts the running turn so the next one starts with `STEER_NOTE`.
- * `cancel` aborts the turn (or its slot wait) and clears the inbox. Every turn continues the saved engine session.
+ * `send` resolves once the message is accepted, never when the turn ends. While busy, `queue` waits in the
+ * inbox and `interrupt` aborts the running turn. `cancel` also clears the inbox.
  */
 export const createTurnRunner = (deps: TurnDeps): TurnRunnerService => {
   const live = new Map<string, Live>()
@@ -95,7 +92,9 @@ export const createTurnRunner = (deps: TurnDeps): TurnRunnerService => {
     void loop(sessionId, state, batch)
   }
 
+  const ready = async (id: string): Promise<void> => live.get(id)?.held
   const retry = createRetry({
+    ready,
     chat: deps.chat,
     isBusy: (id) => live.has(id),
     lastBatch: (id) => lastBatch.get(id),
@@ -134,6 +133,7 @@ export const createTurnRunner = (deps: TurnDeps): TurnRunnerService => {
     },
     cancelQueued: async (sessionId, queuedId) => void inbox.cancel(sessionId, queuedId),
     retry,
+    ready,
     hold: createHold({ live, take: (id) => inbox.take(id), start }),
     isRunning: (sessionId) => running.has(sessionId),
     idle: (sessionId) =>

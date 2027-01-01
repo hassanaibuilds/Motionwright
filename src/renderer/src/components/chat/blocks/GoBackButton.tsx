@@ -14,7 +14,7 @@ const TEXT = {
   turn: {
     button: 'Go back',
     title: 'Go back to before this turn?',
-    body: 'The project files return to how they were before this turn. Changes from later turns are undone too. Finished videos and the chat stay. You can undo this.',
+    body: 'The project files return to how they were before this turn. Everything since then is undone too: later turns, your own edits and files made by jobs. Finished videos and the chat stay. You can undo this.',
   },
   'go-back': {
     button: 'Undo',

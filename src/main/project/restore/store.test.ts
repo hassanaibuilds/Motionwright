@@ -36,8 +36,8 @@ describe('restore store (spec 066)', () => {
     const r = await store.restore(session, 't1', 'safe', [])
     expect(r.changed).toEqual([
       { path: 'video/a/index.html', change: 'changed' },
-      { path: 'video/a/logo.png', change: 'deleted' },
-      { path: 'video/b/new.html', change: 'added' },
+      { path: 'video/a/logo.png', change: 'added' },
+      { path: 'video/b/new.html', change: 'deleted' },
     ])
     expect(r).toMatchObject({ kept: [], plan: [step] })
     expect(await files()).toEqual(['DIRECTION.md', 'video/a/index.html', 'video/a/logo.png'])

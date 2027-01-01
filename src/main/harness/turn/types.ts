@@ -62,6 +62,8 @@ export type TurnRunnerService = TurnRunner & {
    * Messages sent meanwhile wait and are delivered right after.
    */
   hold: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>
+  /** Resolves once no `hold` runs for this session (at once when there is none). */
+  ready: (sessionId: string) => Promise<void>
   /** Called after each turn of a session ended (any outcome). */
   onTurnEnd: (listener: (sessionId: string) => void) => () => void
 }
