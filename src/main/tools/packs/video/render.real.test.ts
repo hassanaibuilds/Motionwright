@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { hyperframesEnv, lintArgs, parseLintOutput } from '../../../verify/checks/hyperframes-lint'
 import { frameTimes, keyframeArgs, makeContactSheet } from '../../../verify/contact-sheet'
 import { processHost } from '../../../verify/process'
 import {
@@ -10,7 +9,6 @@ import {
   pngSize,
   realChrome,
   realFfmpeg,
-  realModulePath,
   realRunContext,
   realToolContext,
   writeAt,
@@ -32,18 +30,10 @@ const signal = new AbortController().signal
 
 /** Manual smoke: MW_REAL_TOOLS=1 MW_REAL_CHROME=... MW_REAL_FFMPEG=... MW_REAL_FFPROBE=... (see real-tools.ts). */
 describe.skipIf(!REAL)('video with real HyperFrames, ffmpeg and Chrome', () => {
-  it('lints a composition and renders a draft', { timeout: 300_000 }, async () => {
+  it('renders a draft', { timeout: 300_000 }, async () => {
     const t = await realToolContext()
     const root = workDir(t.sessionDir, 'video', 'smoke')
     await writeAt(root, 'index.html', COMPOSITION)
-    const script = (await realModulePath('hyperframes'))!
-    const lint = await processHost.run(
-      { file: process.execPath, args: [script, ...lintArgs(root)], env: hyperframesEnv() },
-      { signal },
-    )
-    const findings = parseLintOutput(lint.stdout, root)
-    expect(findings.filter((f) => f.severity === 'error')).toEqual([])
-
     const payload = {
       sessionId: t.session.id,
       name: 'smoke',

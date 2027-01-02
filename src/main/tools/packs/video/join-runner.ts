@@ -2,6 +2,11 @@ import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { basename, join, relative } from 'node:path'
 import { VIDEO_TARGETS } from '@shared/design-targets'
+import { withGate } from '../../../quality/after-render'
+import { saveTimes } from '../../../quality/film'
+import { roundKey } from '../../../quality/rounds'
+import { levelSound } from '../../../quality/sound/loudness'
+import { readTimes } from '../../../timeline/apply'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
 import type { CreativeHost } from '../../../verify/host'
@@ -97,10 +102,16 @@ export const createVideoJoinRunner = (host: CreativeHost): JobRunner =>
           `ffmpeg could not join the segments: ${r.stderr.trim().split('\n').at(-1) ?? ''}`,
         )
       if (!existsSync(outFile)) throw new Error('ffmpeg finished but wrote no video file.')
+      if (p.stage === 'final') {
+        const where = { root, dir: root, sessionId: p.sessionId, outputs: ctx.outputs }
+        await saveTimes(root, await readTimes(where).catch(() => undefined))
+        await levelSound(host, { ffmpeg: ffmpeg.path, video: outFile, signal: ctx.signal })
+      }
       const meta = {
         ...target.canvas,
         seconds: total,
         note: `joined ${p.stage}`,
+        stage: p.stage,
         source: Array.from({ length: p.segments }, (_, i) =>
           relative(ctx.sessionDir, join(segmentRoot(root, i + 1), 'index.html'))
             .split('\\')
@@ -122,9 +133,10 @@ export const createVideoJoinRunner = (host: CreativeHost): JobRunner =>
             files,
             meta,
           })
-      return {
-        summary: `Joined ${String(p.segments)} segments into "${p.title}" (${output.current}), ${String(Math.round(total))} s. Check it with video_verify.`,
+      const done = {
+        summary: `Joined ${String(p.segments)} segments into "${p.title}" (${output.current}), ${String(Math.round(total))} s.${p.stage === 'draft' ? ' Check it with video_verify.' : ''}`,
         handles: [{ outputId: output.id, versionId: output.current }],
       }
+      return p.stage === 'final' ? withGate(host, ctx, p.sessionId, done, roundKey(p.name)) : done
     },
   })

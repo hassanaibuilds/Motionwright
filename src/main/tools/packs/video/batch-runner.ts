@@ -3,6 +3,9 @@ import { existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { VIDEO_TARGETS } from '@shared/design-targets'
 import type { OutputVersion } from '@shared/outputs'
+import { withGate } from '../../../quality/after-render'
+import { roundKey } from '../../../quality/rounds'
+import { levelSound } from '../../../quality/sound/loudness'
 import { applyTimeline } from '../../../timeline/apply'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
@@ -58,7 +61,8 @@ export const createVideoBatchRunner = (host: CreativeHost): JobRunner =>
         }
       }
       if (done.length === 0) throw new Error(`No row rendered. ${failed.join('; ')}`)
-      return save(p, ctx, done, failed, target.canvas)
+      const saved = await save(p, ctx, done, failed, target.canvas)
+      return p.stage === 'final' ? withGate(host, ctx, p.sessionId, saved, roundKey(p.name)) : saved
     },
   })
 
@@ -89,6 +93,8 @@ async function renderRow(
   )
   if (r.code !== 0) throw new Error(failureMessage(r.stderr, r.stdout, dir))
   if (!existsSync(file)) throw new Error('The renderer finished but wrote no video file.')
+  if (p.stage === 'final')
+    await levelSound(host, { ffmpeg: found.tools.ffmpeg, video: file, signal: ctx.signal })
   return { file, dir }
 }
 
@@ -105,6 +111,7 @@ async function save(
   const meta = (d: Done): Partial<OutputVersion> => ({
     ...canvas,
     ...(seconds ? { seconds } : {}),
+    stage: p.stage,
     note: `${p.stage}: ${d.label}`.slice(0, 200),
     source: [relative(ctx.sessionDir, join(d.dir, 'index.html')).split('\\').join('/')],
   })

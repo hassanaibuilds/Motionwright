@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import type { ToolOutcome } from '@shared/tools/manifest'
 import { defineTool } from '../../types'
 import type { ToolDefinition } from '../../types'
+import { SHOW_USER, finalRefused, roundKey } from '../../../quality/rounds'
 import { workDir } from '../../../verify/workspace'
 import { VideoJoinInput } from './join-inputs'
 import { videoJoin } from './join-manifest'
@@ -22,6 +23,9 @@ export const videoJoinTool: ToolDefinition = defineTool({
         `work/video/${input.name}/segments/1 has no composition.`,
         'Write the segments with video_write (segment 1, 2, ...) and render each, then join.',
       )
+    const refused =
+      input.stage === 'final' && (await finalRefused(ctx.sessionDir, roundKey(input.name)))
+    if (refused) return fail(refused, SHOW_USER)
     const root = workDir(ctx.sessionDir, 'video', input.name)
     const missing = missingSegments(root, input.segments, input.stage, existsSync)
     if (missing.length)

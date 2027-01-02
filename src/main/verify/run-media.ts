@@ -1,14 +1,17 @@
 import { readFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { VideoTarget } from '@shared/design-targets'
+import { RESULT_SUMMARY_MAX } from '@shared/tools/manifest'
 import type { ToolOutcome } from '@shared/tools/manifest'
 import type { VerifyFinding } from '@shared/verify'
 import { checkAlphaBackground } from './checks/alpha-background'
 import { checkBrand } from './checks/brand'
-import { hyperframesEnv, lintArgs, parseLintOutput } from './checks/hyperframes-lint'
 import { checkSvg } from './checks/svg'
 import { checkTiming } from './checks/timing'
-import { LOGO_PREVIEW_SIZES, makeContactSheet } from './contact-sheet'
+import { judgeVersion } from '../quality/after-render'
+import { report } from '../quality/report'
+import { readQuality } from '../quality/store'
+import { LOGO_PREVIEW_SIZES, contactSheetPath, makeContactSheet } from './contact-sheet'
 import type { CreativeHost } from './host'
 import { hyperframesTools, requireModule } from './modules'
 import { brandSources, prepare, runPass, versionFiles } from './run-common'
@@ -22,31 +25,13 @@ const missing = (error: string): ToolOutcome => ({
   fix: 'Ask the user to install it in Setup, then verify again.',
 })
 
-/** `hyperframes lint` findings; output the app cannot read becomes one warning instead of failing verify. */
-async function lint(
-  host: CreativeHost,
-  script: string,
-  dir: string,
-  signal: AbortSignal,
-): Promise<VerifyFinding[]> {
-  const r = await host.run(
-    { file: process.execPath, args: [script, ...lintArgs(dir)], env: hyperframesEnv() },
-    { signal },
-  )
-  try {
-    return parseLintOutput(r.stdout, dir)
-  } catch (e) {
-    return [
-      {
-        code: 'hyperframes',
-        severity: 'warning',
-        message: e instanceof Error ? e.message : 'Lint failed.',
-      },
-    ]
-  }
-}
+const say = (f: VerifyFinding): string =>
+  `- [${f.code}] ${f.message}${f.fix ? ` Fix: ${f.fix}` : ''}`.slice(0, 300)
 
-/** Video (video_verify): lint + timing + canvas on the composition, brand on its sources, keyframe sheet. */
+/**
+ * Video (video_verify): the same checks as the quality gate, as advice for a draft; a final shows its saved
+ * result. Adds the brand kit, the target's limits and a sheet of frames to look at.
+ */
 export async function verifyVideo(
   req: VerifyRequest & { frames: number },
   target: VideoTarget,
@@ -58,38 +43,49 @@ export async function verifyVideo(
   const tools = await hyperframesTools(req.ctx.modulePath)
   if (!tools.ok) return missing(tools.error)
   const { ctx } = req
-  return runPass(req, p, async (sheet) => {
-    const index = p.sources.find((s) => s.endsWith('index.html')) ?? p.sources[0]!
-    const dir = dirname(index)
-    const html = await readFile(index, 'utf8').catch(() => '')
-    const kit = await sessionKit(ctx)
-    const findings = [
-      ...checkTiming(html, target),
-      ...(await lint(host, tools.tools.script, dir, ctx.signal)),
-      ...(kit ? checkBrand(await brandSources(p.sources, dir), kit) : []),
-    ]
-    const video = versionFiles(ctx, p, /\.(mp4|mov|webm)$/i)[0]
-    // A .webm/.mov version is a transparent render (S5): the opaque-background expectation does not apply.
-    const alpha = video !== undefined && /\.(mov|webm)$/i.test(video)
-    if (alpha) findings.push(...checkAlphaBackground(html))
-    if (!video) return { findings }
-    return {
-      findings,
-      ...(await videoSheet({
-        ctx,
-        host,
-        tools: tools.tools,
-        p,
-        dir,
-        html,
-        video,
-        alpha,
-        target,
-        frames: req.frames,
-        sheet,
-      })),
-    }
-  })
+  const ref = { sessionId: ctx.session.id, outputId: p.output.id, versionId: p.version.id }
+  const handles = [{ outputId: ref.outputId, versionId: ref.versionId }]
+  const index = p.sources.find((s) => s.endsWith('index.html')) ?? p.sources[0]!
+  const dir = dirname(index)
+  const html = await readFile(index, 'utf8').catch(() => '')
+  const kit = await sessionKit(ctx)
+  const video = versionFiles(ctx, p, /\.(mp4|mov|webm)$/i)[0]
+  // A .webm/.mov version is a transparent render (S5): the opaque-background expectation does not apply.
+  const alpha = video !== undefined && /\.(mov|webm)$/i.test(video)
+  const findings = [
+    ...checkTiming(html, target),
+    ...(alpha ? checkAlphaBackground(html) : []),
+    ...(kit ? checkBrand(await brandSources(p.sources, dir), kit) : []),
+  ]
+  const quality =
+    (await readQuality(ctx.outputs, ref)) ??
+    (await judgeVersion(host, ctx, ref, p.version.stage === 'final'))
+  const sheet = contactSheetPath(ctx.sessionDir, p.output.id, p.version.id)
+  const look = {
+    ctx,
+    host,
+    tools: tools.tools,
+    p,
+    dir,
+    html,
+    alpha,
+    target,
+    frames: req.frames,
+    sheet,
+  }
+  const seen: { contactSheet?: string; notes: string[] } = video
+    ? await videoSheet({ ...look, video }).catch((e: unknown) => {
+        if (ctx.signal.aborted) throw e
+        return { notes: [`No frames: ${e instanceof Error ? e.message : String(e)}`] }
+      })
+    : { notes: ['This version has no video file.'] }
+  const summary = [report(quality), ...findings.map(say), ...seen.notes].join('\n')
+  return {
+    status: 'ok',
+    summary: summary.slice(0, RESULT_SUMMARY_MAX),
+    handles,
+    ...(seen.contactSheet ? { preview: seen.contactSheet } : {}),
+  }
 }
 
 /** Logo (logo_verify): SVG checks on every SVG of the version, kit palette when applied, small-size sheet. */

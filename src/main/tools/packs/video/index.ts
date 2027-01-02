@@ -9,6 +9,9 @@ import { videoBrollTool, videoTranscribeTool } from './broll-tool'
 import { createVideoTranscribeRunner } from './broll-transcribe'
 import type { Transcriber } from '../audio/ports'
 import { createVideoJoinRunner } from './join-runner'
+import { createRecheckRunner } from '../../../quality/recheck'
+import { videoExcuseTool, videoReportProblemTool } from './quality-tools'
+import type { UserTexts } from './quality-tools'
 import { videoJoinTool } from './join-tool'
 import { videoLookTool } from './look'
 import { createVideoRenderRunner } from './runner'
@@ -25,6 +28,8 @@ export const createVideoPack = (
   host: CreativeHost,
   /** Whisper from the speech module (spec 061 S6); undefined result = not installed. */
   transcriber: () => Promise<Transcriber | undefined> = async () => undefined,
+  /** What the user wrote, to check a quote (spec 069). */
+  userTexts: UserTexts = async () => [],
 ): PackDefinition => ({
   manifest: videoPackManifest,
   skill: VIDEO_SKILL,
@@ -38,6 +43,8 @@ export const createVideoPack = (
     videoTranscribeTool,
     videoBrollTool,
     videoBatchTool,
+    videoExcuseTool(userTexts),
+    videoReportProblemTool(userTexts),
   ],
   runners: [
     createVideoRenderRunner(host),
@@ -45,6 +52,7 @@ export const createVideoPack = (
     createVideoBrollRunner(host),
     createVideoTranscribeRunner(host, transcriber),
     createVideoBatchRunner(host),
+    createRecheckRunner(host),
   ],
 })
 

@@ -3,6 +3,10 @@ import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { VIDEO_TARGETS } from '@shared/design-targets'
 import { TIMES_FILE } from '@shared/timeline'
+import { copyPage } from '../../../quality/film'
+import { withGate } from '../../../quality/after-render'
+import { roundKey } from '../../../quality/rounds'
+import { levelSound } from '../../../quality/sound/loudness'
 import { applyTimeline, ESTIMATED } from '../../../timeline/apply'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
@@ -75,12 +79,14 @@ async function render(host: CreativeHost, p: VideoRenderPayload, ctx: JobRunCont
     sessionId: p.sessionId,
     outputs: ctx.outputs,
   })
+  // A final is rendered from a copy, so edits made meanwhile change neither the film nor its checks.
+  const from = p.stage === 'final' ? await copyPage(root, times) : root
   const outFile = join(root, 'renders', alphaFileName(p.stage, p.alpha))
   await mkdir(join(root, 'renders'), { recursive: true })
   const args = [
     found.tools.script,
     ...buildRenderArgs({
-      compositionDir: root,
+      compositionDir: from,
       outFile,
       stage: p.stage,
       fps: target.fps,
@@ -95,8 +101,11 @@ async function render(host: CreativeHost, p: VideoRenderPayload, ctx: JobRunCont
     { file: process.execPath, args, env: renderEnv(found.tools) },
     { signal: ctx.signal, onLine },
   )
-  if (r.code !== 0) throw new Error(failureMessage(r.stderr, r.stdout, root))
+  if (r.code !== 0) throw new Error(failureMessage(r.stderr, r.stdout, from))
   if (!existsSync(outFile)) throw new Error('The renderer finished but wrote no video file.')
+  // Parts are levelled together, after they are joined.
+  if (p.stage === 'final' && p.segment === undefined)
+    await levelSound(host, { ffmpeg: found.tools.ffmpeg, video: outFile, signal: ctx.signal })
   return { outFile, root, target, estimated: times?.estimated ?? false }
 }
 
@@ -114,6 +123,7 @@ export const createVideoRenderRunner = (host: CreativeHost): JobRunner =>
         ...target.canvas,
         ...(seconds ? { seconds } : {}),
         note: p.alpha ? `${p.stage} (transparent ${p.alpha})` : p.stage,
+        stage: p.stage,
         source: await sourcesOf(ctx.sessionDir, root),
       }
       const output = p.outputId
@@ -130,9 +140,12 @@ export const createVideoRenderRunner = (host: CreativeHost): JobRunner =>
             files,
             meta,
           })
-      return {
-        summary: `Rendered the ${p.alpha ? 'transparent ' : ''}${p.stage} of "${p.title}" (${output.current}). Check it with video_verify.${estimated ? ` ${ESTIMATED}` : ''}`,
+      const done = {
+        summary: `Rendered the ${p.alpha ? 'transparent ' : ''}${p.stage} of "${p.title}" (${output.current}).${p.stage === 'draft' ? ' Check it with video_verify.' : ''}${estimated ? ` ${ESTIMATED}` : ''}`,
         handles: [{ outputId: output.id, versionId: output.current }],
       }
+      return p.stage === 'final'
+        ? withGate(host, ctx, p.sessionId, done, roundKey(p.name, p.segment))
+        : done
     },
   })

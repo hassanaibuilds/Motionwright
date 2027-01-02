@@ -53,12 +53,12 @@ const comp = (style = '') =>
   `<style>${style}</style><div id="root" data-composition-id="main" data-duration="90" data-width="1080" data-height="1920"></div>`
 
 describe('AC-37 verify orchestration: video and logo', () => {
-  it('video: hyperframes lint, timing checks and ffmpeg keyframes in one sheet', async () => {
+  it('video: the quality checks, timing checks and ffmpeg keyframes in one sheet', async () => {
     const { ctx, outputId, host } = await videoSetup(comp())
     const o = await verifyVideo({ ctx, outputId, frames: 4 }, story, host)
     expect(o.status === 'ok' && o.summary).toContain('[timing-bounds]')
-    expect(host.calls.some((c) => c.args.includes('lint'))).toBe(true)
-    const grabs = host.calls.filter((c) => c.file === '/fake/ffmpeg')
+    expect(host.calls.some((c) => c.args.includes('check'))).toBe(true)
+    const grabs = host.calls.filter((c) => c.file === '/fake/ffmpeg' && c.args.includes('-ss'))
     const times = new Set(grabs.map((c) => c.args[c.args.indexOf('-ss') + 1]))
     expect(times.size).toBe(4)
   })

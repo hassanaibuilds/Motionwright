@@ -48,6 +48,10 @@ export function composePacks(
   terminal?: PackDefinition,
 ): PackDefinition[] {
   const { host } = deps
+  const userTexts = async (sessionId: string): Promise<string[]> => {
+    const { blocks } = await core.chat.read(sessionId)
+    return blocks.flatMap((b) => (b.type === 'text' && b.role === 'user' ? [b.text] : []))
+  }
   const studio = createStudioPack({
     openCard: openCardOf(core.chat),
     chatLines: async (id) => (await core.chat.read(id)).blocks.flatMap(blockLines),
@@ -78,15 +82,12 @@ export function composePacks(
     ...liveResearch,
     ...deps.packPorts?.research,
     isEnabled: async () => deps.settings.current().researchEnabled,
-    userTexts: async (sessionId) => {
-      const { blocks } = await core.chat.read(sessionId)
-      return blocks.flatMap((b) => (b.type === 'text' && b.role === 'user' ? [b.text] : []))
-    },
+    userTexts,
   })
   return [
     studio,
     jobs,
-    createVideoPack(host, (fakeAudio ?? liveAudio).runners.transcriber),
+    createVideoPack(host, (fakeAudio ?? liveAudio).runners.transcriber, userTexts),
     createImageDesignPack(host),
     createLogoPack(host),
     createBrandPack(brandPorts),

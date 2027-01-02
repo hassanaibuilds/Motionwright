@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { withGate } from '../../../quality/after-render'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
 import type { CreativeHost } from '../../../verify/host'
@@ -81,6 +82,7 @@ export const createVideoBrollRunner = (host: CreativeHost): JobRunner =>
         width: footage.width,
         height: footage.height,
         seconds: footage.seconds,
+        stage: 'final' as const,
         note: `b-roll, ${String(placements.length)} graphics`,
       }
       const output = p.outputId
@@ -97,9 +99,9 @@ export const createVideoBrollRunner = (host: CreativeHost): JobRunner =>
             meta,
           })
       const note = warnings.length ? `\nNotes: ${warnings.join(' ')}` : ''
-      return {
-        summary: `Added ${String(placements.length)} graphics to "${p.title}" (${output.current}), ${String(Math.round(footage.seconds))} s, original sound kept. Check it with video_verify.${note}`,
+      return withGate(host, ctx, p.sessionId, {
+        summary: `Added ${String(placements.length)} graphics to "${p.title}" (${output.current}), ${String(Math.round(footage.seconds))} s, original sound kept.${note}`,
         handles: [{ outputId: output.id, versionId: output.current }],
-      }
+      })
     },
   })

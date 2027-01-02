@@ -43,14 +43,13 @@ export function reportOutcome(report: VerifyReport): ToolOutcome {
   const tail = nextStep(report, errors)
   const listed = sorted.slice(0, MAX_LISTED_FINDINGS)
   const more = sorted.length - listed.length
-  const notes = (report.notes ?? []).map((n) => (n.length > 500 ? `${n.slice(0, 499)}…` : n))
-  const room = RESULT_SUMMARY_MAX - head.length - tail.length - notes.join('\n').length - 50
+  const room = RESULT_SUMMARY_MAX - head.length - tail.length - 40
   const per = Math.max(60, Math.floor(room / Math.max(1, listed.length)) - 1)
   const lines = listed.map((f) => {
     const l = line(f)
     return l.length > per ? `${l.slice(0, per - 1)}…` : l
   })
-  const parts = [head, ...lines, ...(more > 0 ? [`… and ${more} more.`] : []), ...notes, tail]
+  const parts = [head, ...lines, ...(more > 0 ? [`… and ${more} more.`] : []), tail]
   return {
     status: 'ok',
     summary: parts.join('\n').slice(0, RESULT_SUMMARY_MAX),
