@@ -83,6 +83,9 @@ The app checks every final video by itself and puts the result on its card:
 - **Needs a look**: something may be wrong, or a check could not run.
 - **Not passed**: something is broken, for example a missing font, cut-off text or a blank part. The agent fixes it and renders once more.
 - **Not checked**: drafts and older videos.
+- **Not reviewed** or **Waiting for review**: see below.
+
+After the check, a second agent that did not make the video looks at it and names what must be fixed. The agent then makes one new version. This uses about 15,000 to 40,000 tokens of your Claude plan per review; the list shows how many. If you do not want it, say so in the chat ("skip the review for this video"). When your usage limit is reached, the review runs by itself after the limit resets, while the app is open. The second agent sees still pictures: it cannot judge movement or sound, and it can be wrong. You have the last word.
 
 Open the video and then **Quality** to read the reasons. Press a time to jump to that moment. You can always play and export a video, also when it did not pass. If you see a problem the app missed, say so in the chat: it is written down so that it is not missed again.
 
