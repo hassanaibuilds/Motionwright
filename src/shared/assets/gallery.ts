@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { QualityResult } from '../quality'
 import { Output, OutputKind, OutputRef, VersionId } from '../outputs'
 
 /** One Gallery card: an output across all sessions, with its current version (ADR 0023, spec 053). */
@@ -39,6 +40,8 @@ export const VersionView = z.object({
   /** `app-media://` address of every file, main file first. */
   urls: z.array(z.string()).min(1),
   bytes: z.number().int().min(0),
+  /** Videos only: the gate's result (spec 069); the reasons come from `outputs:quality`. */
+  quality: QualityResult.optional(),
 })
 export type VersionView = z.infer<typeof VersionView>
 

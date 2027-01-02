@@ -22,10 +22,15 @@ export async function readQuality(files: Files, r: VersionRef): Promise<Quality 
   }
 }
 
-export async function saveQuality(files: Files, r: VersionRef, q: Quality): Promise<Quality> {
+export async function saveQuality(
+  files: Files & Pick<OutputStore, 'touched'>,
+  r: VersionRef,
+  q: Quality,
+): Promise<Quality> {
   const file = fileOf(files, r)
   await writeFile(`${file}.tmp`, JSON.stringify(q, null, 2))
   await rename(`${file}.tmp`, file)
+  files.touched?.(r.sessionId)
   return q
 }
 

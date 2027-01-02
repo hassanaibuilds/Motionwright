@@ -3,6 +3,8 @@ import { outputMediaUrl } from '@shared/assets/media-url'
 import type { GalleryItem, OutputDetail, VersionView } from '@shared/assets/gallery'
 import { OUTPUT_TITLE_MAX } from '@shared/assets/gallery'
 import type { Output } from '@shared/outputs'
+import type { QualityResult } from '@shared/quality'
+import { readQuality } from '../quality/store'
 import { exists, sizeOf } from '../assets/disk'
 import { previewFile, toGalleryItem } from './gallery'
 import type { OutputFiles } from './store'
@@ -41,9 +43,17 @@ export const cardOf = async (
     await thumbnailUrlOf(store, thumbnailer, output),
   )
 
+const resultOfVersion = async (
+  store: Pick<OutputFiles, 'absolutePath'>,
+  o: Output,
+  versionId: string,
+): Promise<QualityResult> =>
+  (await readQuality(store, { sessionId: o.sessionId, outputId: o.id, versionId }))?.result ??
+  'not-checked'
+
 /** The detail view: every version newest first, with addresses and sizes. */
 export async function detailOf(
-  store: Pick<OutputFiles, 'folder'>,
+  store: Pick<OutputFiles, 'folder' | 'absolutePath'>,
   output: Output,
 ): Promise<OutputDetail> {
   const dir = store.folder(output.sessionId, output.id)
@@ -55,6 +65,7 @@ export async function detailOf(
       isCurrent: v.id === output.current,
       urls: v.files.map((f) => outputMediaUrl(output.sessionId, output.id, f)),
       bytes: await sizeOf(join(dir, v.id)),
+      ...(output.kind === 'video' ? { quality: await resultOfVersion(store, output, v.id) } : {}),
     })),
   )
   return { output, versions }

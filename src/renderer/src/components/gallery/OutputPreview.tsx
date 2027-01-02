@@ -5,6 +5,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import type { OutputDetail } from '@shared/assets/gallery'
 import { previewOf } from '../../lib/gallery/preview-view'
+import { VideoWithQuality } from '../quality/VideoWithQuality'
 
 export type OutputPreviewProps = {
   /** From `outputs:get` (W4's chat hook or the Gallery detail fetches it); undefined while loading. */
@@ -33,8 +34,18 @@ export function OutputPreview(props: OutputPreviewProps): ReactElement {
   switch (model.type) {
     case 'image':
       return <img src={model.url} alt={`${model.title} ${model.versionId}`} style={media} />
-    case 'video':
-      return <video src={model.url} controls preload="metadata" style={media} />
+    case 'video': {
+      const video = (player?: React.RefObject<HTMLVideoElement | null>): ReactElement => (
+        <video ref={player} src={model.url} controls preload="metadata" style={media} />
+      )
+      if (props.size === 'block' || !props.detail) return video()
+      const { sessionId, id } = props.detail.output
+      return (
+        <VideoWithQuality outputRef={{ sessionId, outputId: id }} versionId={model.versionId}>
+          {video}
+        </VideoWithQuality>
+      )
+    }
     case 'audio':
       return <audio src={model.url} controls preload="metadata" />
     case 'file':

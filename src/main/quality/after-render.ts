@@ -12,7 +12,7 @@ import { saveQuality } from './store'
 import type { VersionRef } from './store'
 
 type Ctx = Pick<JobRunContext, 'sessionDir' | 'modulePath' | 'signal'> & {
-  outputs: Pick<JobRunContext['outputs'], 'get' | 'absolutePath'>
+  outputs: Pick<JobRunContext['outputs'], 'get' | 'absolutePath' | 'touched'>
 } & Partial<Pick<JobRunContext, 'report'>>
 
 /** Judges one rendered version. A gate that cannot run says so; it never passes. */

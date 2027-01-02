@@ -41,7 +41,10 @@ export function composeAssets(
   const trash = deps.overrides?.trash ?? createTrash({ dataDir, now, newId })
   registerSessionRestore(trash, core.bus.sessionsChanged)
   registerBrandKitRestore(trash, dataDir)
-  const outputFiles = deps.overrides?.outputs ?? createOutputStore({ dataDir, now, newId, trash })
+  const changed = (sessionId?: string): void =>
+    deps.push('outputs:changed', sessionId ? { sessionId } : {})
+  const outputFiles =
+    deps.overrides?.outputs ?? createOutputStore({ dataDir, now, newId, trash, touched: changed })
   const sessionTitles = async () =>
     new Map((await core.store.list()).map((s) => [s.id, s.title] as const))
 
@@ -62,7 +65,7 @@ export function composeAssets(
     restoreKit: restoreKit(dataDir, outputFiles),
     dialog: native.saveFile,
     folder: native.chooseFolder,
-    changed: (sessionId) => deps.push('outputs:changed', sessionId ? { sessionId } : {}),
+    changed,
   })
   const collections = createCollectionService({
     dataDir,

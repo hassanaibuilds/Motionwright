@@ -29,6 +29,8 @@ export type OutputStore = {
   /** Makes `to` current; newer versions go to the trash. */
   rollback: (sessionId: string, outputId: string, to: VersionId) => Promise<Output>
   absolutePath: (sessionId: string, outputId: string, relative: string) => string
+  /** Something next to a version changed (its quality result), so open views load it again. */
+  touched?: (sessionId: string) => void
 }
 
 /** Library elements for tools (ADR 0023, PRD R7). Owned by W7. */
