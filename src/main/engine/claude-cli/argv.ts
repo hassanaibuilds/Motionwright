@@ -1,4 +1,6 @@
-import { ALLOWED_FILE_RULES, DENIED_FILE_RULES, FILE_TOOLS } from './file-access'
+import { modelArgs } from '../../claude/models'
+import type { ModelChoice } from '../../claude/models'
+import { ALLOWED_FILE_RULES, DENIED_FILE_RULES, FILE_TOOLS, READ_TOOLS } from './file-access'
 
 /** Built-in Claude Code tools denied by name as a further barrier (ADR 0020, 0033). */
 export const DENIED_BUILTIN_TOOLS = [
@@ -20,6 +22,10 @@ export type ArgvInput = {
   serverName: string
   /** Tool names without prefix that the engine may call this turn. */
   allowedTools: readonly string[]
+  /** The account's own model when absent. */
+  model?: ModelChoice
+  /** Reads files but never writes them, and leaves no saved session (spec 102). */
+  errand?: boolean
 }
 
 /** `mcp__<server>__<name>` for one tool. */
@@ -46,7 +52,7 @@ export const buildArgv = (input: ArgvInput): string[] => [
   ...(input.resumeId ? ['--resume', input.resumeId] : ['--session-id', input.newSessionId]),
   '--restricted',
   '--tools',
-  FILE_TOOLS.join(','),
+  (input.errand ? READ_TOOLS : FILE_TOOLS).join(','),
   '--permission-mode',
   'dontAsk',
   '--setting-sources',
@@ -57,11 +63,13 @@ export const buildArgv = (input: ArgvInput): string[] => [
   input.mcpConfigPath,
   '--allowedTools',
   [
-    ...ALLOWED_FILE_RULES,
+    ...(input.errand ? [] : ALLOWED_FILE_RULES),
     ...input.allowedTools.map((t) => qualifiedToolName(input.serverName, t)),
   ].join(','),
   '--disallowedTools',
   [...DENIED_BUILTIN_TOOLS, ...DENIED_FILE_RULES].join(','),
   '--system-prompt-file',
   input.systemPromptPath,
+  ...modelArgs(input.model),
+  ...(input.errand ? ['--no-session-persistence'] : []),
 ]

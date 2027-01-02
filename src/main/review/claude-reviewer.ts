@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process'
 import { homedir, tmpdir } from 'node:os'
 import { createInterface } from 'node:readline'
+import { modelArgs, SHORT_CACHE } from '../claude/models'
+import type { ModelChoice } from '../claude/models'
 import { classifyFailure, redact } from '../engine/claude-cli/failure'
 import { createStreamParser } from '../engine/claude-cli/stream'
 import type { Part, Reply, Reviewer } from './port'
@@ -9,7 +11,7 @@ import type { Part, Reply, Reviewer } from './port'
  * Arguments for the reviewer's own `claude` run (spec 070): no tools at all, no MCP server, no settings, no
  * saved session, and its own system prompt instead of the director's.
  */
-export const reviewArgv = (system: string): string[] => [
+export const reviewArgv = (system: string, model?: ModelChoice): string[] => [
   '-p',
   ...['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'],
   '--no-session-persistence',
@@ -20,6 +22,7 @@ export const reviewArgv = (system: string): string[] => [
   '--strict-mcp-config',
   ...['--mcp-config', JSON.stringify({ mcpServers: {} })],
   ...['--system-prompt', system],
+  ...modelArgs(model),
 ]
 
 const content = (p: Part): object =>
@@ -34,6 +37,8 @@ type Deps = {
   /** Path of the user's `claude`, or undefined when it is not ready. */
   claudePath: () => Promise<string | undefined>
   env: () => NodeJS.ProcessEnv
+  /** The account's model when absent. */
+  model?: () => ModelChoice | undefined
   /** For one answer. */
   timeoutMs?: number
 }
@@ -52,12 +57,13 @@ export const createClaudeReviewer = (d: Deps): Reviewer => ({
             : failed('Claude Code is not installed or not signed in.'),
         close: () => undefined,
       }
-    const child = spawn(bin, reviewArgv(system), {
+    const child = spawn(bin, reviewArgv(system, d.model?.()), {
       cwd: tmpdir(),
       env: {
         ...d.env(),
         CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1',
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+        ...SHORT_CACHE,
       },
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,

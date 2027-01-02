@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { createInterface } from 'node:readline'
+import { modelArgs, SHORT_CACHE } from '../../../claude/models'
+import type { ModelChoice } from '../../../claude/models'
 import type { SearchOutcome, Searcher } from './ports'
 import { parseSearchStream } from './search-parse'
 
@@ -8,7 +10,7 @@ import { parseSearchStream } from './search-parse'
  * Arguments for the one-shot search call (spec 011, ADR 0012). A separate `claude -p` run: only `WebSearch`
  * is allowed, no MCP server, no app tools, no settings, no saved session.
  */
-export const searchArgv = (): string[] => [
+export const searchArgv = (model?: ModelChoice): string[] => [
   '-p',
   '--output-format',
   'stream-json',
@@ -28,6 +30,8 @@ export const searchArgv = (): string[] => [
   '--strict-mcp-config',
   '--mcp-config',
   JSON.stringify({ mcpServers: {} }),
+  ...['--system-prompt', 'You run one web search for an app. Do exactly what the message says.'],
+  ...modelArgs(model),
 ]
 
 /** The query is quoted as a JSON string, so it reads as text to search for and not as an instruction. */
@@ -38,23 +42,31 @@ type Deps = {
   /** Path of the user's `claude`, or undefined when it is not ready. */
   claudePath: () => Promise<string | undefined>
   env: () => NodeJS.ProcessEnv
+  /** The account's model when absent. */
+  model?: () => ModelChoice | undefined
   timeoutMs?: number
 }
 
 /** The Searcher on the user's own Claude CLI: one `claude -p` call with only WebSearch (ADR 0004, 0012). */
-export function createClaudeSearcher({ claudePath, env, timeoutMs = 45_000 }: Deps): Searcher {
+export function createClaudeSearcher({
+  claudePath,
+  env,
+  model,
+  timeoutMs = 45_000,
+}: Deps): Searcher {
   return {
     search: async (query, outer): Promise<SearchOutcome> => {
       const bin = await claudePath()
       if (!bin) return { ok: false, error: 'Claude is not installed or not signed in.' }
       if (outer.aborted) return { ok: false, error: 'Cancelled' }
       const signal = AbortSignal.any([outer, AbortSignal.timeout(timeoutMs)])
-      const child = spawn(bin, searchArgv(), {
+      const child = spawn(bin, searchArgv(model?.()), {
         cwd: tmpdir(),
         env: {
           ...env(),
           CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1',
           CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+          ...SHORT_CACHE,
         },
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,

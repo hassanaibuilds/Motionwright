@@ -1,4 +1,5 @@
 import type { EngineCapabilities, EngineEvent } from '@shared/engine'
+import type { ModelChoice } from '../claude/models'
 import type { ImageMime } from '@shared/attachments'
 
 /** An image the model sees: bytes as base64, already within the model limits. */
@@ -38,6 +39,10 @@ export type EngineTurnInput = {
   /** The project folder, the only one the engine may read and edit (ADR 0033); stays the same so it can resume. */
   workingDir: string
   mcp: McpEndpoint
+  /** The model for this turn; the account's own when absent (spec 102). */
+  model?: ModelChoice
+  /** A chore: the engine can only read files, and nothing of the turn is kept for later. */
+  errand?: boolean
   signal: AbortSignal
 }
 

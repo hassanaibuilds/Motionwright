@@ -23,6 +23,7 @@ describe('AC-48 general settings', () => {
           voicePackSkipped: false,
           memory: 'on',
           continueAfterBreak: true,
+          claudeUse: 'balanced',
           dictation: defaultDictationSettings,
         }}
         onChange={noop}

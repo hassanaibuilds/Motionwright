@@ -76,6 +76,8 @@ export const createClaudeCliEngine = (deps: ClaudeCliDeps): Engine => {
         systemPromptPath,
         serverName: turn.mcp.serverName,
         allowedTools: turn.mcp.allowedTools,
+        model: turn.model,
+        errand: turn.errand,
       })
       const env = {
         ...deps.env(),

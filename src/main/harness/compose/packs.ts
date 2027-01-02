@@ -16,6 +16,8 @@ import { createStudioPack } from '../../tools/packs/studio'
 import type { OpenCard } from '../../tools/packs/studio/deps'
 import { createClaudeReviewer } from '../../review/claude-reviewer'
 import { createVideoPack } from '../../tools/packs/video'
+import { modelFor } from '../../claude/models'
+import type { ClaudeJob } from '../../claude/models'
 import { childEnv } from '../../claude/probe'
 import type { ChatLog } from '../ports'
 import { blockLines } from '../turn/transcript-lines'
@@ -56,7 +58,12 @@ export function composePacks(
     const status = await deps.engineSetup.getStatus()
     return status.state === 'ready' ? status.path : undefined
   }
-  const reviewer = createClaudeReviewer({ claudePath, env: () => childEnv() })
+  const model = (job: ClaudeJob) => () => modelFor(deps.settings.current().claudeUse, job)
+  const reviewer = createClaudeReviewer({
+    claudePath,
+    env: () => childEnv(),
+    model: model('review'),
+  })
   const host = { ...deps.host, review: deps.host.review ?? { reviewer, userTexts } }
   const studio = createStudioPack({
     openCard: openCardOf(core.chat),
@@ -79,6 +86,7 @@ export function composePacks(
   const liveResearch = createLiveResearch({
     claudePath,
     env: () => childEnv(),
+    model: model('search'),
     appVersion: deps.appVersion,
   })
   const research = createResearchPack({

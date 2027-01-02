@@ -81,4 +81,19 @@ describe('claude-cli argv', () => {
     for (const r of ['Edit(./**/*.mp4)', 'Edit(./**/*.woff2)', 'Edit(./**/renders/**)'])
       expect(denied).toContain(r)
   })
+
+  it('spec 102 names the model and what answers when it is not there', () => {
+    expect(buildArgv(base)).not.toContain('--model')
+    const a = buildArgv({ ...base, model: { model: 'opus', effort: 'medium', fallback: 'sonnet' } })
+    expect(after(a, '--model')).toBe('opus')
+    expect(after(a, '--effort')).toBe('medium')
+    expect(after(a, '--fallback-model')).toBe('sonnet')
+  })
+
+  it('spec 102 lets a chore read files only and keeps no session of it', () => {
+    const a = buildArgv({ ...base, errand: true })
+    expect(after(a, '--tools')).toBe('Read,Glob,Grep')
+    expect(after(a, '--allowedTools')).not.toMatch(/Edit|Write/)
+    expect(a).toContain('--no-session-persistence')
+  })
 })
