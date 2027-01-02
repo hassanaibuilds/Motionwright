@@ -1,6 +1,8 @@
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { mkdtemp, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
+import { promisify } from 'node:util'
 import { makeReachable } from '../project/reachable'
 import { buildLockProfile } from './profile'
 import { lockedEnv, writeStarters } from './programs'
@@ -26,13 +28,18 @@ export type Terminal = {
   stop: () => Promise<void>
 }
 
-/** The lock does not hold on this computer, so nothing was run. */
+/** The lock cannot be trusted on this computer right now, so nothing was run. */
 export class TerminalOffError extends Error {
   constructor(readonly problem: string) {
-    super(`The terminal is off: its lock did not pass the safety test (${problem}).`)
+    super(`The terminal is off: ${problem}.`)
     this.name = 'TerminalOffError'
   }
 }
+
+const LEFTOVER =
+  'a program from an earlier command could not be stopped. It is still locked in; restarting the computer ends it'
+/** Characters of a too long path in the answer. */
+const SHOWN_PATH = 200
 
 type Deps = {
   programs: () => Promise<Programs>
@@ -43,14 +50,14 @@ type Deps = {
 /** Only macOS has a lock we trust; elsewhere the terminal does not exist (D26). */
 export const terminalSupported = (platform: string): boolean => platform === 'darwin'
 
-/** Makes a folder for one use and removes it after. */
+/** Makes a folder for one use and removes it after; `rm` steps down folder by folder, so depth is no problem. */
 async function withTempFolder<T>(use: (folder: string) => Promise<T>): Promise<T> {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'motionwright-terminal-')))
   try {
     return await use(folder)
   } finally {
     await makeReachable(folder)
-    await rm(folder, { recursive: true, force: true, maxRetries: 2 }).catch(() => undefined)
+    await promisify(execFile)('/bin/rm', ['-rf', folder]).catch(() => undefined)
   }
 }
 
@@ -61,6 +68,8 @@ async function withTempFolder<T>(use: (folder: string) => Promise<T>): Promise<T
 export function createTerminal({ programs, buildProfile = buildLockProfile }: Deps): Terminal {
   const last = new Map<string, Promise<unknown>>()
   const closing = new AbortController()
+  /** A program got away from the clean-up: no more commands until the app starts again. */
+  let leftover = false
   let proven: Promise<LockedResult | undefined> | undefined
 
   const runOnce = (cmd: TerminalCommand): Promise<LockedResult> =>
@@ -75,9 +84,12 @@ export function createTerminal({ programs, buildProfile = buildLockProfile }: De
         timeoutMs: cmd.timeoutMs,
         signal: AbortSignal.any([cmd.signal, closing.signal]),
       })
-      const removed = await makeReachable(projectDir)
-      if (removed.length === 0) return result
-      return { ...result, output: `${result.output}\n(Folders nested too deeply were removed.)` }
+      leftover ||= result.leftover === true
+      const [deep] = await makeReachable(projectDir)
+      if (!deep) return result
+      const where = relative(projectDir, deep).slice(0, SHOWN_PATH)
+      const note = `(Too deep for the app to open or restore, remove or shorten it: ${where}...)`
+      return { ...result, output: `${result.output}\n${note}` }
     })
 
   /** Settles with nothing when the lock holds, or with the limit that kept the test from finishing. */
@@ -90,7 +102,7 @@ export function createTerminal({ programs, buildProfile = buildLockProfile }: De
         problem: e instanceof Error ? e.message : 'it did not run',
         cutShort: undefined,
       }))
-      if (problem) throw new TerminalOffError(problem)
+      if (problem) throw new TerminalOffError(`its lock did not pass the safety test (${problem})`)
       return cutShort
     })
 
@@ -110,6 +122,7 @@ export function createTerminal({ programs, buildProfile = buildLockProfile }: De
       const turn = (last.get(cmd.projectDir) ?? Promise.resolve())
         .catch(() => undefined)
         .then(async () => {
+          if (leftover) throw new TerminalOffError(LEFTOVER)
           const unready = await ready()
           return unready ?? runOnce(cmd)
         })

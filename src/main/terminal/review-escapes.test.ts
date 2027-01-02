@@ -52,8 +52,13 @@ describe.runIf(process.platform === 'darwin')('escapes found in review', () => {
 if time.time()<float(sys.argv[1]): os.posix_spawn(sys.executable,[sys.executable,"-S","hop.py",sys.argv[1]],os.environ,setsid=True)
 else: open("late","w")`
     await writeFile(join(kit.projectDir, 'hop.py'), again)
+    // A new group for every step, without a pause.
+    const groups = `$SIG{CHLD}="IGNORE"; $t=time; while(time-$t<4){ fork && exit; setpgrp(0,0) } open(F,">late")`
+    await writeFile(join(kit.projectDir, 'groups.pl'), groups)
     const starts = [
       detached('perl', 'hop.pl'),
+      detached('perl', 'groups.pl'),
+      '{ perl groups.pl & }',
       '/usr/bin/python3 -S hop.py $(($(date +%s)+4)) 2>/dev/null',
     ]
     for (const start of starts)
@@ -64,6 +69,17 @@ else: open("late","w")`
     await sleep(5_500)
     expect(await stat(late).catch(() => 'absent')).toBe('absent')
   }, 20_000)
+
+  it('cannot start the shells of its guard, in any way, or use a copy to stop others', async () => {
+    const tries = ['dash', 'ksh'].map((shell) => {
+      const at = `/bin/${shell}`
+      return `${at} -c 'echo ran'; printf '#!${at}\necho ran\n' > k-${shell}; chmod +x k-${shell}; ./k-${shell}; perl -e 'exec "${at}","-c","echo ran"'; /usr/bin/sandbox-exec -p '(version 1)(allow default)' ${at} -c 'echo ran'`
+    })
+    const copy = `cp /bin/dash mine; (sleep 9 & echo $! > pid); ./mine -c 'kill -9 $(cat pid)' || echo refused`
+    const r = await kit.run(`${tries.join('; ')}; ${copy}; echo end`)
+    expect(r.out).not.toMatch(/^ran$/m)
+    expect(r.out).toMatch(/refused[^]*end$/m)
+  })
 
   it('can still stop a program it started itself', async () => {
     const r = await runInKit(kit, 'sleep 60 & kill $!; wait $! 2>/dev/null; echo "$?"')

@@ -1,33 +1,36 @@
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { expect, it } from 'vitest'
-import type { Guarded } from './guard'
-import { DEFAULT_LIMITS } from './limits'
-import { listProcesses } from './processes'
-import { createWatch } from './watch'
+import { startGuarded } from './guard'
+import { createLockKit } from './lock-kit'
 
 /**
- * macOS answers "yes, you may signal it" for any program that ended a moment ago, so the helper can name a
- * stranger. Ending that stranger's group once stopped a whole test run.
+ * macOS answers "yes, you may signal it" for anyone's program that ended a moment ago, so the app can take a
+ * stranger for its own. Ending strangers once stopped a whole test run; now macOS itself refuses it.
  */
-it.runIf(process.platform === 'darwin')('never ends the group of a program it finds', async () => {
-  const before = await listProcesses()
-  const parent = spawn('/bin/bash', ['-c', 'sleep 30 & echo $!; wait; sleep 30'], {
-    detached: true,
+it.runIf(process.platform === 'darwin').each([
+  ['the lock holds', (profile: string) => profile, []],
+  ['the lock is open', () => '(version 1)(allow default)', undefined],
+])('ends no program outside the lock when %s', async (_, profileOf, answer) => {
+  const kit = await createLockKit()
+  const stranger = spawn('sleep', ['30'], { detached: true, stdio: 'ignore' })
+  const pid = stranger.pid ?? 0
+  const guarded = startGuarded({
+    ...kit,
+    profile: profileOf(kit.profile),
+    cwd: kit.projectDir,
+    command: 'sleep 20',
+    fileBytes: 1e6,
+    userProcesses: 2_000,
+    cpuSeconds: 60,
   })
-  const [line] = (await once(parent.stdout, 'data')) as [Buffer]
-  const child = Number(line.toString())
-  const guarded: Pick<Guarded, 'child' | 'inside' | 'isGuard' | 'endCommand' | 'groups'> = {
-    child: spawn('true'),
-    groups: () => [],
-    inside: async (pids) => pids.filter((p) => p === child),
-    isGuard: () => false,
-    endCommand: () => undefined,
-  }
-  await createWatch(guarded as Guarded, before, DEFAULT_LIMITS, '/', {
-    remember: () => undefined,
-  }).sweep()
-  expect((await listProcesses()).programs.some((p) => p.pid === child)).toBe(false)
-  expect([parent.exitCode, parent.signalCode]).toEqual([null, null])
-  process.kill(-(parent.pid ?? 0), 'SIGKILL')
+  expect(await guarded.inside([pid, -pid])).toEqual(answer)
+  await guarded.endInside([pid, -pid])
+  expect([stranger.exitCode, stranger.signalCode]).toEqual([null, null])
+  guarded.child.stdin?.end() // its last round, as after a crash
+  await sleep(300)
+  process.kill(pid, 0)
+  guarded.end()
+  stranger.kill()
+  await kit.remove()
 })

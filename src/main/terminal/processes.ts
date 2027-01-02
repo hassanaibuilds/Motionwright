@@ -2,13 +2,11 @@ import { execFile } from 'node:child_process'
 
 export type Proc = { pid: number; group: number; memoryBytes: number; ended: boolean }
 
-/** Every program of this user, and the number macOS gave out last (numbers count up). */
-export type Running = { programs: Proc[]; newest: number }
-
-export const listProcesses = (): Promise<Running> =>
+/** Every program of this user. */
+export const listProcesses = (): Promise<Proc[]> =>
   new Promise((resolve, reject) => {
     const args = ['-xo', 'pid=,pgid=,rss=,stat=', '-U', String(process.getuid?.() ?? 0)]
-    const ps = execFile('/bin/ps', args, { maxBuffer: 4_000_000 }, (error, stdout) => {
+    execFile('/bin/ps', args, { maxBuffer: 4_000_000 }, (error, stdout) => {
       if (error) return reject(error)
       const programs = stdout
         .trim()
@@ -21,7 +19,7 @@ export const listProcesses = (): Promise<Running> =>
             { pid: Number(pid), group: Number(group), memoryBytes, ended: stat.startsWith('Z') },
           ]
         })
-      resolve({ programs, newest: ps.pid ?? 0 })
+      resolve(programs)
     })
   })
 

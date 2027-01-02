@@ -9,6 +9,7 @@ import { TerminalOffError, createTerminal, terminalSupported } from '.'
 import { createLockKit } from './lock-kit'
 import type { LockKit } from './lock-kit'
 import { buildLockProfile } from './profile'
+import * as runner from './run'
 
 /** Starts a program a moment later, so it is new to a command that runs already. */
 const spawnSoon = async (file: string, args: string[]) => {
@@ -49,6 +50,16 @@ describe.runIf(process.platform === 'darwin')('the locked terminal', () => {
     ])
     expect(results[1]).toEqual({ code: 0, output: 'a\nb\nc\nbin' })
     expect(await leftFolders()).toEqual(before)
+  })
+
+  it('stays off after a program got away from the clean-up', async () => {
+    const run = vi.spyOn(runner, 'runLocked')
+    const terminal = createTerminal({ programs })
+    await terminal.run(cmd('true'))
+    run.mockResolvedValueOnce({ code: undefined, output: '', stopped: 'lost', leftover: true })
+    expect(await terminal.run(cmd('true'))).toMatchObject({ stopped: 'lost' })
+    await expect(terminal.run(cmd('true'))).rejects.toThrow(/still locked in/)
+    run.mockRestore()
   })
 
   it.each([

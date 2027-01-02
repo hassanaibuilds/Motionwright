@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createUndertaker } from './undertaker'
+import { startGuarded } from './guard'
 import { createLockKit, runInKit, nap, running } from './lock-kit'
 import type { LockKit, RunOptions } from './lock-kit'
+import { listProcesses } from './processes'
 
 describe.runIf(process.platform === 'darwin')('running a command in the lock', () => {
   let kit: LockKit
@@ -47,24 +47,22 @@ describe.runIf(process.platform === 'darwin')('running a command in the lock', (
     expect(running(`sleep ${nap(43)}`) + running(`sleep ${nap(44)}`)).toBe(0)
   })
 
-  it('is ended by the undertaker when the app crashes', async () => {
-    const program = spawn('sleep', [nap(51)], { detached: true, stdio: 'ignore' })
-    const undertaker = createUndertaker()
-    undertaker.remember([1_000_000])
-    undertaker.remember([-(program.pid ?? 0)])
-    undertaker.input.end() // what a crash does
-    await once(program, 'exit')
-    expect(program.signalCode).toBe('SIGKILL')
-  })
-
-  it('is left alone by the undertaker after a normal end', async () => {
-    const program = spawn('sleep', [nap(52)], { detached: true, stdio: 'ignore' })
-    const undertaker = createUndertaker()
-    undertaker.remember([-(program.pid ?? 0)])
-    undertaker.dismiss()
-    await sleep(400)
-    expect(program.signalCode).toBeNull()
-    program.kill()
+  it('is ended by its helper when the app goes away, also what detached itself', async () => {
+    const detach = `node -e 'require("child_process").spawn("sleep",["${nap(51)}"],{detached:true,stdio:"ignore"}).unref()'`
+    const guarded = startGuarded({
+      ...kit,
+      cwd: kit.projectDir,
+      command: `${detach}\nsleep ${nap(51)}`,
+      fileBytes: 1e6,
+      userProcesses: 2_000,
+      cpuSeconds: 60,
+    })
+    while (running(`sleep ${nap(51)}`) < 2) await sleep(50)
+    const now = (await listProcesses()).map((p) => p.pid)
+    await guarded.inside(now.filter((pid) => !guarded.isGuard(pid))) // as the app does all the time
+    guarded.child.stdin?.end() // what a crash does
+    await guarded.closed
+    expect(running(nap(51))).toBe(0)
   })
 
   it('leaves every other program alone', async () => {

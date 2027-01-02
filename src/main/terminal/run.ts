@@ -7,7 +7,6 @@ import type { Limits, StopReason } from './limits'
 import { createOutputTail } from './output-tail'
 import type { OutputTail } from './output-tail'
 import { listProcesses } from './processes'
-import { createUndertaker } from './undertaker'
 import { createWatch } from './watch'
 
 export type LockedCommand = {
@@ -20,7 +19,13 @@ export type LockedCommand = {
   limits?: Partial<Limits>
 }
 
-export type LockedResult = { code: number | undefined; output: string; stopped?: StopReason }
+export type LockedResult = {
+  code: number | undefined
+  output: string
+  stopped?: StopReason
+  /** Something the command started may still run, still locked in. */
+  leftover?: true
+}
 
 /** Programs the user may still start while the command is at its own limit. */
 const SPARE_PROCESSES = 16
@@ -61,14 +66,12 @@ export async function runLocked(cmd: LockedCommand): Promise<LockedResult> {
   const guarded = startGuarded({
     ...cmd,
     fileBytes: limits.fileBytes,
-    userProcesses: before.programs.length + limits.processes + SPARE_PROCESSES,
+    userProcesses: before.length + limits.processes + SPARE_PROCESSES,
     cpuSeconds: Math.ceil(cmd.timeoutMs / 1000) * availableParallelism(),
   })
   const tail = createOutputTail()
   const done = new AbortController()
-  const undertaker = createUndertaker()
-  undertaker.remember(guarded.groups().map((id) => -id))
-  const watch = createWatch(guarded, before, limits, cmd.cwd, undertaker)
+  const watch = createWatch(guarded, before, limits, cmd.cwd)
   const stopped = stopSignal(cmd, guarded, tail, limits.outputBytes, done.signal)
   const watching = watch.untilBroken(done.signal)
   try {
@@ -82,12 +85,13 @@ export async function runLocked(cmd: LockedCommand): Promise<LockedResult> {
     const clean = await watch.sweep()
     guarded.end()
     await Promise.race([guarded.closed, sleep(CLOSE_MS)])
-    const sure = clean ? end : { code: undefined, stopped: 'lost' as const }
+    const sure = clean
+      ? end
+      : { code: undefined, stopped: 'lost' as const, leftover: true as const }
     return { ...sure, output: tail.text() }
   } finally {
     done.abort()
     guarded.end()
     guarded.release()
-    undertaker.dismiss()
   }
 }

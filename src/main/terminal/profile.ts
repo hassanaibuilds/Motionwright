@@ -47,6 +47,13 @@ const SYSTEM_FILES = [
 ]
 
 /** Seatbelt strings escape quotes and backslashes the way JSON does. */
+/** What starts the lock; nothing inside may start it again. */
+export const LOCK_PROGRAM = '/usr/bin/sandbox-exec'
+/** The guard around the command: started by the lock program only. */
+export const GUARD_SHELL = '/bin/ksh'
+/** The helper (`guard-script.ts`): started by the guard only, because it alone may stop others in the lock. */
+export const HELPER_SHELL = '/bin/dash'
+
 const quote = (text: string): string => JSON.stringify(text)
 const each = (filter: string, values: readonly string[]): string =>
   values.map((v) => `(${filter} ${quote(v)})`).join(' ')
@@ -87,12 +94,16 @@ export function buildLockProfile({ projectDir, tempDir, programs }: LockPaths): 
 (allow process-info* (target same-sandbox))
 (allow signal (target self) (target children))
 (allow signal (require-all (signal-number 0) (target same-sandbox)))
+(allow signal (require-all (signal-number 9) (target same-sandbox) (process-path "${HELPER_SHELL}")))
 (allow mach-task-name (target same-sandbox))
 (allow sysctl-read ${each('sysctl-name', SYSTEM_VALUES)} ${each('sysctl-name-prefix', SYSTEM_VALUE_PREFIXES)})
 (allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))
 (allow file-read-metadata ${each('literal', ['/etc', '/tmp', '/var', ...parents])})
 (allow file-read* ${each('literal', SYSTEM_FILES)} (subpath "/dev/fd"))
 (allow file-read* file-map-executable process-exec ${each('subpath', [...SYSTEM_FOLDERS, ...programs, ...open])})
+(deny process-exec (literal "${LOCK_PROGRAM}"))
+(deny process-exec (require-all (literal "${GUARD_SHELL}") (require-not (process-path "${LOCK_PROGRAM}"))))
+(deny process-exec (require-all (literal "${HELPER_SHELL}") (require-not (process-path "${GUARD_SHELL}"))))
 (allow file-write-data file-ioctl ${each('literal', ['/dev/null', '/dev/zero', '/dev/dtracehelper'])})
 (allow file-write* ${each('subpath', open)})
 (deny file-write* ${each('literal', open)})
