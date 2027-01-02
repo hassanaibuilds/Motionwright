@@ -1,8 +1,13 @@
 import { mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { VIDEO_TARGETS } from '@shared/design-targets'
-import type { OutputVersion } from '@shared/outputs'
+import type { Times } from '@shared/timeline'
+import { copyPage } from '../../../quality/film'
+import { withGate } from '../../../review/finish'
+import { roundKey } from '../../../quality/rounds'
+import { levelSound } from '../../../quality/sound/loudness'
+import { applyTimeline } from '../../../timeline/apply'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
 import { JobPaused } from '../../job-paused'
@@ -11,13 +16,13 @@ import { hyperframesTools } from '../../../verify/modules'
 import { workDir } from '../../../verify/workspace'
 import { VideoBatchPayload } from './batch-inputs'
 import { rowLabel } from './batch-rows'
-import { compositionSeconds, existingRender, prepareRow } from './batch-template'
+import { saveBatch } from './batch-save'
+import type { Done } from './batch-save'
+import { existingRender, prepareRow } from './batch-template'
 import { buildRenderArgs, failureMessage, parseProgressLine, renderEnv } from './render-args'
-import { readFile } from 'node:fs/promises'
+import { runWatched } from './stuck'
 
 export const VIDEO_BATCH_KIND = 'video.batch'
-
-type Done = { label: string; file: string; dir: string }
 
 /**
  * `video.batch` on the render lane: renders every row into `<work>/batch/<n>/renders/<stage>.mp4` (rows already
@@ -35,6 +40,12 @@ export const createVideoBatchRunner = (host: CreativeHost): JobRunner =>
       if (!found.ok) throw new Error(found.error)
       const target = VIDEO_TARGETS[p.target]
       const root = workDir(ctx.sessionDir, 'video', p.name)
+      const times = await applyTimeline({
+        root,
+        dir: root,
+        sessionId: p.sessionId,
+        outputs: ctx.outputs,
+      })
       const done: Done[] = []
       const failed: string[] = []
       const total = p.rows.length
@@ -49,14 +60,15 @@ export const createVideoBatchRunner = (host: CreativeHost): JobRunner =>
           continue
         }
         try {
-          done.push({ label, ...(await renderRow(host, p, ctx, root, i, target.fps)) })
+          done.push({ label, ...(await renderRow(host, p, ctx, root, i, target.fps, times)) })
         } catch (e) {
           if (ctx.signal.aborted) throw new Error('The batch was cancelled.', { cause: e })
           failed.push(`${label}: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`)
         }
       }
       if (done.length === 0) throw new Error(`No row rendered. ${failed.join('; ')}`)
-      return save(p, ctx, done, failed, target.canvas)
+      const saved = await saveBatch(p, ctx, done, failed, target.canvas)
+      return p.stage === 'final' ? withGate(host, ctx, p.sessionId, saved, roundKey(p.name)) : saved
     },
   })
 
@@ -67,65 +79,30 @@ async function renderRow(
   root: string,
   index: number,
   fps: number,
+  times: Times | undefined,
 ): Promise<{ file: string; dir: string }> {
   const found = await hyperframesTools(ctx.modulePath)
   if (!found.ok) throw new Error(found.error)
   const dir = await prepareRow(root, index, p.rows[index]!)
   const file = join(dir, 'renders', `${p.stage}.mp4`)
   await mkdir(join(dir, 'renders'), { recursive: true })
+  const from = p.stage === 'final' ? await copyPage(dir, times) : dir
   const args = [
     found.tools.script,
-    ...buildRenderArgs({ compositionDir: dir, outFile: file, stage: p.stage, fps }),
+    ...buildRenderArgs({ compositionDir: from, outFile: file, stage: p.stage, fps }),
   ]
   const onLine = (line: string): void => {
     const progress = parseProgressLine(line)
     if (progress) ctx.report({ step: progress.stage })
   }
-  const r = await host.run(
+  const r = await runWatched(
+    host,
     { file: process.execPath, args, env: renderEnv(found.tools) },
     { signal: ctx.signal, onLine },
   )
-  if (r.code !== 0) throw new Error(failureMessage(r.stderr, r.stdout, dir))
+  if (r.code !== 0) throw new Error(failureMessage(r.stderr, r.stdout, from))
   if (!existsSync(file)) throw new Error('The renderer finished but wrote no video file.')
+  if (p.stage === 'final')
+    await levelSound(host, { ffmpeg: found.tools.ffmpeg, video: file, signal: ctx.signal })
   return { file, dir }
-}
-
-async function save(
-  p: VideoBatchPayload,
-  ctx: JobRunContext,
-  done: Done[],
-  failed: string[],
-  canvas: { width: number; height: number },
-) {
-  const seconds = compositionSeconds(
-    await readFile(join(workDir(ctx.sessionDir, 'video', p.name), 'index.html'), 'utf8'),
-  )
-  const meta = (d: Done): Partial<OutputVersion> => ({
-    ...canvas,
-    ...(seconds ? { seconds } : {}),
-    note: `${p.stage}: ${d.label}`.slice(0, 200),
-    source: [relative(ctx.sessionDir, join(d.dir, 'index.html')).split('\\').join('/')],
-  })
-  const handles: { outputId: string; versionId: string }[] = []
-  let outputId = p.outputId
-  for (const d of done) {
-    const ref = outputId
-      ? await ctx.outputs.addVersion({ sessionId: p.sessionId, outputId }, [d.file], meta(d))
-      : await ctx.outputs.create({
-          sessionId: p.sessionId,
-          kind: 'video',
-          title: p.title,
-          destination: p.target,
-          files: [d.file],
-          meta: meta(d),
-        })
-    outputId = ref.id
-    handles.push({ outputId: ref.id, versionId: ref.current })
-  }
-  const list = done.map((d, i) => `${handles[i]!.versionId} ${d.label}`).join(', ')
-  const miss = failed.length ? ` ${String(failed.length)} failed: ${failed.join('; ')}.` : ''
-  return {
-    summary: `Rendered ${String(done.length)} of ${String(p.rows.length)} ${p.stage} videos of "${p.title}" as one output (${list}).${miss}`,
-    handles,
-  }
 }

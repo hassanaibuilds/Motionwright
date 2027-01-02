@@ -1,3 +1,4 @@
+import type { ResearchBrowser } from '../../../browser/browser'
 import type { SearchResult } from '@shared/research'
 import { notImplemented } from '../../../harness/not-implemented'
 
@@ -23,6 +24,8 @@ export type PageFetcher = { fetch: (url: string, signal: AbortSignal) => Promise
 export type ResearchDeps = {
   searcher: Searcher
   fetcher: PageFetcher
+  /** The real browser for modern pages (spec 071). */
+  browser: Pick<ResearchBrowser, 'open' | 'look'>
   /** The global research switch (setting `research`), read at call time. */
   isEnabled: () => Promise<boolean>
   /** Text the user wrote in this session's chat, for addresses they gave. */
@@ -32,6 +35,10 @@ export type ResearchDeps = {
 export const liveResearchDeps: ResearchDeps = {
   searcher: { search: () => notImplemented('research searcher (wired in Phase 2)') },
   fetcher: { fetch: () => notImplemented('research page fetcher (wired in Phase 2)') },
+  browser: {
+    open: () => notImplemented('research browser'),
+    look: () => notImplemented('research browser'),
+  },
   isEnabled: () => notImplemented('research isEnabled (wired in Phase 2)'),
   userTexts: () => notImplemented('research userTexts (wired in Phase 2)'),
 }

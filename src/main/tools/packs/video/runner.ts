@@ -2,6 +2,12 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { VIDEO_TARGETS } from '@shared/design-targets'
+import { TIMES_FILE } from '@shared/timeline'
+import { copyPage } from '../../../quality/film'
+import { withGate } from '../../../review/finish'
+import { roundKey } from '../../../quality/rounds'
+import { levelSound } from '../../../quality/sound/loudness'
+import { applyTimeline, ESTIMATED } from '../../../timeline/apply'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
 import type { CreativeHost } from '../../../verify/host'
@@ -9,6 +15,7 @@ import { hyperframesTools } from '../../../verify/modules'
 import { workDir } from '../../../verify/workspace'
 import { CompositionMeta, VideoRenderPayload } from './inputs'
 import { segmentRoot } from './segments'
+import { runWatched } from './stuck'
 import {
   alphaFileName,
   buildRenderArgs,
@@ -19,7 +26,15 @@ import {
 
 export const VIDEO_RENDER_KIND = 'video.render'
 const SOURCE = /\.(html|css|js|mjs|svg|json)$/i
-const NOT_SOURCE = new Set(['renders', 'audio', 'assets', 'libs', 'segments', 'composition.json'])
+const NOT_SOURCE = new Set([
+  'renders',
+  'audio',
+  'assets',
+  'libs',
+  'segments',
+  'composition.json',
+  TIMES_FILE,
+])
 
 /** Composition files relative to the session folder, index.html first (the version `source`). */
 async function sourcesOf(sessionDir: string, root: string): Promise<string[]> {
@@ -41,7 +56,7 @@ async function captionsOf(root: string): Promise<string[]> {
   return meta?.success && meta.data.audio && existsSync(captions) ? [captions] : []
 }
 
-const secondsOf = async (root: string): Promise<number | undefined> => {
+export const secondsOf = async (root: string): Promise<number | undefined> => {
   const html = await readFile(join(root, 'index.html'), 'utf8').catch(() => '')
   const n = Number(
     /data-composition-id[^>]*?data-duration="([\d.]+)"|data-duration="([\d.]+)"[^>]*?data-composition-id/
@@ -56,13 +71,23 @@ async function render(host: CreativeHost, p: VideoRenderPayload, ctx: JobRunCont
   const found = await hyperframesTools(ctx.modulePath)
   if (!found.ok) throw new Error(found.error)
   const target = VIDEO_TARGETS[p.target]
-  const root = segmentRoot(workDir(ctx.sessionDir, 'video', p.name), p.segment)
+  const videoRoot = workDir(ctx.sessionDir, 'video', p.name)
+  const root = segmentRoot(videoRoot, p.segment)
+  const times = await applyTimeline({
+    root: videoRoot,
+    dir: root,
+    segment: p.segment,
+    sessionId: p.sessionId,
+    outputs: ctx.outputs,
+  })
+  // A final is rendered from a copy, so edits made meanwhile change neither the film nor its checks.
+  const from = p.stage === 'final' ? await copyPage(root, times) : root
   const outFile = join(root, 'renders', alphaFileName(p.stage, p.alpha))
   await mkdir(join(root, 'renders'), { recursive: true })
   const args = [
     found.tools.script,
     ...buildRenderArgs({
-      compositionDir: root,
+      compositionDir: from,
       outFile,
       stage: p.stage,
       fps: target.fps,
@@ -73,13 +98,17 @@ async function render(host: CreativeHost, p: VideoRenderPayload, ctx: JobRunCont
     const progress = parseProgressLine(line)
     if (progress) ctx.report({ step: progress.stage, progress: progress.fraction })
   }
-  const r = await host.run(
+  const r = await runWatched(
+    host,
     { file: process.execPath, args, env: renderEnv(found.tools) },
     { signal: ctx.signal, onLine },
   )
-  if (r.code !== 0) throw new Error(failureMessage(r.stderr, r.stdout, root))
+  if (r.code !== 0) throw new Error(failureMessage(r.stderr, r.stdout, from))
   if (!existsSync(outFile)) throw new Error('The renderer finished but wrote no video file.')
-  return { outFile, root, target }
+  // Parts are levelled together, after they are joined.
+  if (p.stage === 'final' && p.segment === undefined)
+    await levelSound(host, { ffmpeg: found.tools.ffmpeg, video: outFile, signal: ctx.signal })
+  return { outFile, root, target, estimated: times?.estimated ?? false }
 }
 
 /** `video.render` on the render lane: HyperFrames to `<work>/renders/<stage>.mp4`, then an output version. */
@@ -89,13 +118,14 @@ export const createVideoRenderRunner = (host: CreativeHost): JobRunner =>
     lane: 'render',
     payload: VideoRenderPayload,
     run: async (p, ctx) => {
-      const { outFile, root, target } = await render(host, p, ctx)
+      const { outFile, root, target, estimated } = await render(host, p, ctx)
       const files = [outFile, ...(await captionsOf(root))]
       const seconds = await secondsOf(root)
       const meta = {
         ...target.canvas,
         ...(seconds ? { seconds } : {}),
         note: p.alpha ? `${p.stage} (transparent ${p.alpha})` : p.stage,
+        stage: p.stage,
         source: await sourcesOf(ctx.sessionDir, root),
       }
       const output = p.outputId
@@ -112,9 +142,12 @@ export const createVideoRenderRunner = (host: CreativeHost): JobRunner =>
             files,
             meta,
           })
-      return {
-        summary: `Rendered the ${p.alpha ? 'transparent ' : ''}${p.stage} of "${p.title}" (${output.current}). Check it with video_verify.`,
+      const done = {
+        summary: `Rendered the ${p.alpha ? 'transparent ' : ''}${p.stage} of "${p.title}" (${output.current}).${p.stage === 'draft' ? ' Check it with video_verify.' : ''}${estimated ? ` ${ESTIMATED}` : ''}`,
         handles: [{ outputId: output.id, versionId: output.current }],
       }
+      return p.stage === 'final'
+        ? withGate(host, ctx, p.sessionId, done, roundKey(p.name, p.segment))
+        : done
     },
   })

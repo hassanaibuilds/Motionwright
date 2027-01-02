@@ -42,7 +42,11 @@ export const brandContract = {
    * (a catalogue font is downloaded first; a refusal changes nothing) and saves the kit through the store.
    */
   'brand:setKitFont': {
-    input: z.object({ kitId: z.uuid(), role: KitFontRole, family: z.string().trim().min(1).max(60) }),
+    input: z.object({
+      kitId: z.uuid(),
+      role: KitFontRole,
+      family: z.string().trim().min(1).max(60),
+    }),
     output: KitFontSet,
   },
   /** Opens the file dialog, stores the file as a font element and sets its family on the saved kit; null when cancelled. */

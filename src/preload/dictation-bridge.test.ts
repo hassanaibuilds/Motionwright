@@ -52,7 +52,7 @@ describe('createDictationBridge', () => {
     remote.onmessage = (e) => received.push(e.data)
     expect(await bridge.feed(new Float32Array(4), 16000, 's1')).toBe(false)
     await bridge.stop('s1')
-    await new Promise((r) => setTimeout(r, 20))
+    await vi.waitFor(() => expect(received).toHaveLength(2), 5_000)
     expect(received.map((m) => (m as { type: string }).type)).toEqual(['feed', 'end'])
     expect(calls.some(([c]) => c === 'dictation:feed')).toBe(false)
     expect(calls.at(-1)).toEqual(['dictation:stop', { sessionId: 's1' }])

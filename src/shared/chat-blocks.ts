@@ -8,6 +8,7 @@ import { JobLane } from './jobs'
 import { OutputKind, VersionId } from './outputs'
 import { PaletteOption } from './brand-palette'
 import { FontOption } from './fonts'
+import { FileChange, MAX_LISTED_CHANGES } from './project'
 import { MAX_MENTIONS_PER_MESSAGE, Mention } from './elements'
 
 const id = z.string().min(1)
@@ -104,7 +105,7 @@ export const ChatBlock = z.discriminatedUnion('type', [
     type: z.literal('notice'),
     at: Stamp,
     id,
-    topic: z.enum(['wait', 'recovery', 'pause', 'memory']),
+    topic: z.enum(['wait', 'recovery', 'pause', 'memory', 'project']),
     text: z.string(),
     action: z
       .object({
@@ -151,6 +152,18 @@ export const ChatBlock = z.discriminatedUnion('type', [
     detail: z.string(),
     jobId: z.uuid().optional(),
     canRetry: z.boolean(),
+  }),
+  /** The project files one turn, or one "Go back", changed (spec 066). */
+  z.object({
+    type: z.literal('changes'),
+    at: Stamp,
+    id,
+    /** The restore point "Go back" returns to: the turn's id, or the one saved before a "Go back". */
+    pointId: id,
+    source: z.enum(['turn', 'go-back']),
+    /** The first MAX_LISTED_CHANGES files; `total` counts all. */
+    files: z.array(FileChange).max(MAX_LISTED_CHANGES),
+    total: z.number().int().min(0),
   }),
   z.object({ type: z.literal('error'), at: Stamp, id, message: z.string(), canRetry: z.boolean() }),
 ])

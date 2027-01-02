@@ -51,7 +51,7 @@ export async function createRunnerRig(
     chat,
     bus,
     tools,
-    catalog: { packLines: () => packLines, manifests: () => [] },
+    catalog: { packLines: () => packLines, manifests: () => [], skillFor: () => undefined },
     jobs,
     engineFor,
     brandSummary: async () => 'Acme: primary #c2410c, font Poppins',

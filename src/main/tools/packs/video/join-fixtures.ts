@@ -54,7 +54,8 @@ export const host = (answers: string[]) => {
   let n = 0
   return fakeHost(async (call: ProcessCall) => {
     if (call.file === '/fake/ffprobe') return { code: 0, stdout: answers[n++] ?? '', stderr: '' }
-    await writeFile(call.args.at(-1) ?? '', 'mp4')
+    const out = call.args.at(-1) ?? ''
+    if (out.startsWith('/')) await writeFile(out, 'mp4')
     return { code: 0, stdout: '', stderr: '' }
   })
 }

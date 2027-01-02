@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { VIDEO_TARGETS, VideoTargetId } from '@shared/design-targets'
 import type { ToolOutcome } from '@shared/tools/manifest'
+import { SHOW_USER, finalRefused, roundKey } from '../../../quality/rounds'
+import { readTimes } from '../../../timeline/apply'
 import { defineTool } from '../../types'
 import type { ToolContext, ToolDefinition } from '../../types'
 import type { CreativeHost } from '../../../verify/host'
@@ -70,6 +72,26 @@ async function queueRender(
       }
     }
   }
+  const refused =
+    stage === 'final' && (await finalRefused(ctx.sessionDir, roundKey(input.name, input.segment)))
+  if (refused) return { status: 'error', error: refused, fix: SHOW_USER }
+  const root = workDir(ctx.sessionDir, 'video', input.name)
+  const problem = await readTimes({
+    root,
+    dir: segmentRoot(root, input.segment),
+    segment: input.segment,
+    sessionId: ctx.session.id,
+    outputs: ctx.outputs,
+  }).then(
+    () => undefined,
+    (e: unknown) => (e instanceof Error ? e.message : String(e)),
+  )
+  if (problem)
+    return {
+      status: 'error',
+      error: problem.slice(0, 1900),
+      fix: 'Fix TIMELINE.json, then render.',
+    }
   const payload = {
     sessionId: ctx.session.id,
     name: input.name,

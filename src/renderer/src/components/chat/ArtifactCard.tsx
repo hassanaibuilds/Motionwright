@@ -6,7 +6,9 @@ import { Stack, StackItem } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import type { OutputDetail } from '@shared/assets/gallery'
 import type { ChatBlock } from '@shared/chat-blocks'
+import { QUALITY_LABELS } from '@shared/quality'
 import { artifactView } from '../../lib/chat/artifact-view'
+import { QualityBadge } from '../quality/QualityBadge'
 
 type Props = {
   block: Extract<ChatBlock, { type: 'output' }>
@@ -20,9 +22,11 @@ const TILE = 'calc(var(--spacing-10) * 1.25)'
 /** AC-3: an `output` block as a clickable artifact card: thumbnail or kind, title, version, chevron. */
 export function ArtifactCard({ block, detail, onOpen }: Props): ReactNode {
   const view = artifactView(block, detail)
+  const quality = detail?.versions.find((v) => v.id === block.versionId)?.quality
+  const said = quality ? `, quality: ${QUALITY_LABELS[quality]}` : ''
   return (
     <ClickableCard
-      label={`Open ${view.title} ${view.versionId}`}
+      label={`Open ${view.title} ${view.versionId}${said}`}
       onClick={onOpen}
       isDisabled={!onOpen || block.removed === true}
       variant="muted"
@@ -64,6 +68,7 @@ export function ArtifactCard({ block, detail, onOpen }: Props): ReactNode {
             </Text>
           </Stack>
         </StackItem>
+        {quality && !block.removed && <QualityBadge result={quality} />}
         {block.removed && <Badge label="Removed" variant="neutral" />}
         {onOpen && !block.removed && <Icon icon="chevronRight" size="sm" color="secondary" />}
       </Stack>

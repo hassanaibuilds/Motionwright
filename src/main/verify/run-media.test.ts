@@ -53,12 +53,12 @@ const comp = (style = '') =>
   `<style>${style}</style><div id="root" data-composition-id="main" data-duration="90" data-width="1080" data-height="1920"></div>`
 
 describe('AC-37 verify orchestration: video and logo', () => {
-  it('video: hyperframes lint, timing checks and ffmpeg keyframes in one sheet', async () => {
+  it('video: the quality checks, timing checks and ffmpeg keyframes in one sheet', async () => {
     const { ctx, outputId, host } = await videoSetup(comp())
     const o = await verifyVideo({ ctx, outputId, frames: 4 }, story, host)
     expect(o.status === 'ok' && o.summary).toContain('[timing-bounds]')
-    expect(host.calls.some((c) => c.args.includes('lint'))).toBe(true)
-    const grabs = host.calls.filter((c) => c.file === '/fake/ffmpeg')
+    expect(host.calls.some((c) => c.args.includes('check'))).toBe(true)
+    const grabs = host.calls.filter((c) => c.file === '/fake/ffmpeg' && c.args.includes('-ss'))
     const times = new Set(grabs.map((c) => c.args[c.args.indexOf('-ss') + 1]))
     expect(times.size).toBe(4)
   })
@@ -98,5 +98,53 @@ describe('AC-37 verify orchestration: video and logo', () => {
       fakeHost(chromeWithLayout({ canvas: yt.canvas, boxes: [] })),
     )
     expect(o.status === 'ok' && o.summary).toContain('[off-palette]')
+  })
+})
+
+describe('timeline in video_verify (spec 068)', () => {
+  const film = (ids: number) => ({
+    seconds: 90,
+    scenes: [{ id: 'all', start: 0 }],
+    events: Array.from({ length: ids }, (_, i) => ({
+      id: `show-${String(i)}`,
+      scene: 'all',
+      kind: 'reveal',
+      at: 1 + i * 2,
+    })),
+    parts: [
+      { segment: 1, start: 0, end: 30 },
+      { segment: 2, start: 30, end: 90 },
+    ],
+  })
+  async function joined(timeline: string) {
+    const { ctx, host } = await videoSetup(comp())
+    const root = join(ctx.sessionDir, 'work', 'video', 'launch')
+    await mkdir(join(root, 'segments', '1'), { recursive: true })
+    await writeFile(join(root, 'segments', '1', 'index.html'), comp())
+    await writeFile(join(root, 'TIMELINE.json'), timeline)
+    const out = await ctx.outputs.create({
+      sessionId: ctx.session.id,
+      kind: 'video',
+      title: 'Joined',
+      files: ['/r/joined-final.mp4'],
+      meta: {
+        seconds: 90,
+        note: 'joined final',
+        source: [1, 2].map((n) => `work/video/launch/segments/${String(n)}/index.html`),
+      },
+    })
+    const o = await verifyVideo({ ctx, outputId: out.id, frames: 4 }, story, host)
+    return o.status === 'ok' ? o.summary : o
+  }
+
+  it('shows moments of the whole joined film and names what is left out', async () => {
+    expect(await joined(JSON.stringify(film(30)))).toMatch(/Not shown \(\d+\): .*0:5\d\.\d show-/)
+  })
+
+  it('says when the timeline is broken or missing', async () => {
+    expect(await joined('{')).toContain('not valid JSON')
+    const { ctx, outputId, host } = await videoSetup(comp())
+    const o = await verifyVideo({ ctx, outputId, frames: 4 }, story, host)
+    expect(o.status === 'ok' && o.summary).toContain('There is no TIMELINE.json')
   })
 })

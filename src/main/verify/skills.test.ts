@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { pack as motion } from '../tools/packs/motion'
 import { pack as video } from '../tools/packs/video'
 import { pack as image } from '../tools/packs/image-design'
 import { pack as logo } from '../tools/packs/logo'
@@ -35,8 +36,15 @@ describe('AC-5 pack skills', () => {
   it.each(must.map(([p, words]) => [p.manifest.id, p, words] as const))(
     '%s skill carries its rules',
     (_id, p, words) => {
-      expect(p.skill.length).toBeLessThanOrEqual(6000)
+      // The video guide also teaches TIMELINE.json (spec 068).
+      expect(p.skill.length).toBeLessThanOrEqual(p === video ? 7000 : 6000)
       for (const w of words) expect(p.skill).toContain(w)
     },
   )
+
+  it('no guide sends the agent to a recipe first, and the video guide teaches the timeline (spec 068)', () => {
+    expect(`${video.skill}${motion.skill}`).not.toMatch(/recipe first|before building any video/i)
+    for (const w of ['TIMELINE.json', 'data-scene', 'timeline.js', 'video_look'])
+      expect(video.skill).toContain(w)
+  })
 })

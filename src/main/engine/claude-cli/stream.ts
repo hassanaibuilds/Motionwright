@@ -1,4 +1,4 @@
-import { AssistantLine, Delta, StreamWrapper } from './stream-lines'
+import { AssistantLine, Delta, StreamWrapper, contextOf } from './stream-lines'
 import { parseJson, parsePlainLine } from './stream-plain'
 import type { ParsedLine, StreamedEvent } from './stream-plain'
 
@@ -16,6 +16,7 @@ export type { LimitsLine, ParsedLine, ResultLine, StreamedEvent } from './stream
  * - Events with a `parent_tool_use_id` (subagents) are ignored.
  * - A complete `assistant` message whose id already streamed is dropped; one that never streamed becomes
  *   a `delta` + `block-end` pair so the harness sees one shape.
+ * - The result carries `contextTokens`, the size of the last model call of the main agent.
  * - A line that is not JSON gives nothing.
  */
 export const createStreamParser = (): ((line: string) => ParsedLine[]) => {
@@ -23,6 +24,7 @@ export const createStreamParser = (): ((line: string) => ParsedLine[]) => {
   const inputs = new Map<string, { id: string; json: string }>()
   const streamed = new Set<string>()
   let unstreamed = 0
+  let context = 0
 
   const fromStream = (w: StreamWrapper): StreamedEvent[] => {
     const msg = w.api_message_id ?? 'm'
@@ -88,7 +90,13 @@ export const createStreamParser = (): ((line: string) => ParsedLine[]) => {
     const w = StreamWrapper.safeParse(json)
     if (w.success) return w.data.parent_tool_use_id ? [] : fromStream(w.data)
     const a = AssistantLine.safeParse(json)
-    if (a.success) return a.data.parent_tool_use_id ? [] : fromAssistant(a.data)
-    return parsePlainLine(json) ?? []
+    if (a.success) {
+      if (a.data.parent_tool_use_id) return []
+      context = contextOf(a.data.message.usage) || context
+      return fromAssistant(a.data)
+    }
+    return (parsePlainLine(json) ?? []).map((l) =>
+      l.type === 'result' && context ? { ...l, usage: { ...l.usage, contextTokens: context } } : l,
+    )
   }
 }

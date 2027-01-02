@@ -15,10 +15,11 @@ import type { HarnessDeps, Native } from './types'
 
 type Script = FakeStep[] | ((turn: EngineTurnInput, index: number) => FakeStep[])
 
-const native: Native = {
+export const testNative: Native = {
   imageTools: { thumbnail: () => undefined, fit: () => undefined },
   saveFile: async () => undefined,
   chooseFolder: async () => undefined,
+  openFolder: async () => undefined,
   exportTarget: async () => undefined,
   pickElementFiles: async () => [],
   pickImages: async () => [],
@@ -72,7 +73,7 @@ export async function buildKit(
     // Sessions use the 'claude-cli' engine id; the fake runs in its place.
     engines: [{ ...fake, capabilities: { ...fake.capabilities, id: 'claude-cli' } }],
     host,
-    native,
+    native: testNative,
     appInfo: () => ({ name: 'Motionwright', version: 'test', platform: 'test' }),
     log: () => undefined,
     throttleMs: 0,

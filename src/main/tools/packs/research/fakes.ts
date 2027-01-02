@@ -1,4 +1,5 @@
 import type { SearchResult } from '@shared/research'
+import type { RawPage } from '../../../browser/read-script'
 import type { PageOutcome, ResearchDeps, SearchOutcome } from './ports'
 
 /** Test fakes for the research pack (spec 052). `calls` records every network call. */
@@ -10,6 +11,9 @@ export function fakeResearchDeps(
     /** A list is read one value per call (the switch can flip between calls). */
     enabled?: boolean | boolean[]
     userTexts?: string[]
+    visit?: RawPage | Error
+    /** The page was closed since. */
+    closed?: boolean
   } = {},
 ) {
   const calls: string[] = []
@@ -33,6 +37,19 @@ export function fakeResearchDeps(
             markdown: '# Kinetic type\n\nWords that move.',
           }
         )
+      },
+    },
+    browser: {
+      open: async (owner, _chrome, url) => {
+        calls.push(`open:${owner}:${url}`)
+        if (o.visit instanceof Error) throw o.visit
+        return o.visit ?? { url, title: 'Shop', text: 'Shop', links: [] }
+      },
+      look: async (owner, at) => {
+        calls.push(`look:${owner}:${String(at.down)}:${at.size}`)
+        return o.closed
+          ? undefined
+          : { png: Buffer.from('png'), url: 'https://shop.example/', at: at.down + 1, of: 4 }
       },
     },
     isEnabled: async () => {

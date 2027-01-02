@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toolDetail, toolLabel } from './labels'
+import { calledTool, toolDetail, toolLabel } from './labels'
 
 const packLabels = {
   video_render_draft: 'Rendering a draft',
@@ -38,4 +38,30 @@ describe('spec 048 tool labels', () => {
     expect(toolDetail('tools_load', { names: ['a_b', 'c_d'] })).toBe('a_b, c_d')
     expect(toolDetail('video_create', { text: 'secret script' })).toBeUndefined()
   })
+})
+
+describe('file tools (spec 066)', () => {
+  it('labels them plainly and shows the path inside the project folder only', () => {
+    expect(toolLabel('Edit')).toBe('Editing a file')
+    const home = '/Users/me/data/sessions/1/work/video/launch/index.html'
+    expect(toolDetail('Edit', { file_path: home, new_string: 'x' })).toBe('video/launch/index.html')
+    expect(toolDetail('Read', { file_path: '/Users/me/secret/a.txt' })).toBe('a.txt')
+    expect(toolDetail('Read', { file_path: 'DIRECTION.md' })).toBe('DIRECTION.md')
+    expect(toolDetail('Grep', { pattern: 'headline' })).toBe('headline')
+  })
+})
+
+describe('locked terminal (spec 067)', () => {
+  it('shows the first line of the command', () => {
+    expect(toolDetail('mcp__motionwright__terminal_run', { command: '\nnode check.js\nls' })).toBe(
+      'node check.js',
+    )
+    expect(toolDetail('terminal_run', {})).toBeUndefined()
+  })
+})
+
+it('names the tool behind tools_run, so a page read that way counts as outside content', () => {
+  const input = { name: 'research_open_page', input: { url: 'https://a.b' } }
+  expect(calledTool('mcp__motionwright__tools_run', input)).toBe('research_open_page')
+  expect(calledTool('Read', {})).toBe('Read')
 })

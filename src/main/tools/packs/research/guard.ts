@@ -1,4 +1,5 @@
 import { BlockList, isIP } from 'node:net'
+import { networkInterfaces } from 'node:os'
 
 /**
  * Pure rules for reading a public page (spec 011, moved here by spec 052): address rules, a private-address
@@ -16,6 +17,7 @@ for (const [net, bits] of [
   ['169.254.0.0', 16],
   ['172.16.0.0', 12],
   ['192.0.0.0', 24],
+  ['192.88.99.0', 24],
   ['192.168.0.0', 16],
   ['198.18.0.0', 15],
   ['224.0.0.0', 4],
@@ -23,12 +25,16 @@ for (const [net, bits] of [
 ] as const)
   blocked.addSubnet(net, bits, 'ipv4')
 for (const [net, bits] of [
-  ['::', 128],
-  ['::1', 128],
+  ['::', 96],
+  ['::ffff:0:0:0', 96],
   ['fc00::', 7],
   ['fe80::', 10],
   ['ff00::', 8],
+  ['fec0::', 10],
   ['64:ff9b::', 96],
+  ['64:ff9b:1::', 48],
+  ['2001::', 32],
+  ['2002::', 16],
 ] as const)
   blocked.addSubnet(net, bits, 'ipv6')
 
@@ -50,7 +56,19 @@ export function isBlockedAddress(address: string): boolean {
   const plain = unmap(address.replace(/^\[|\]$/g, ''))
   const family = isIP(plain)
   if (family === 0) return true
-  return blocked.check(plain, family === 4 ? 'ipv4' : 'ipv6')
+  const kind = family === 4 ? 'ipv4' : 'ipv6'
+  return blocked.check(plain, kind) || isOurs(plain, kind)
+}
+
+/** This computer's own public addresses, and the devices beside it (the same IPv6 /64). */
+function isOurs(address: string, kind: 'ipv4' | 'ipv6'): boolean {
+  const ours = new BlockList()
+  for (const a of Object.values(networkInterfaces()).flatMap((list) => list ?? [])) {
+    if (a.internal) continue // already in the list above
+    if (a.family === 'IPv4') ours.addAddress(a.address, 'ipv4')
+    else ours.addSubnet(a.address, 64, 'ipv6')
+  }
+  return ours.check(address, kind)
 }
 
 export type UrlCheck = { ok: true; url: URL } | { ok: false; error: string }
@@ -91,7 +109,8 @@ export async function resolveChecked(url: URL, resolve: Resolver): Promise<Resol
     } catch {
       return { ok: false, error: 'That address could not be found.' }
     }
-  const first = found[0]
+  // Many networks have no IPv6 although names have such an address; connecting to it would hang.
+  const first = found.find((f) => f.family === 4) ?? found[0]
   if (!first) return { ok: false, error: 'That address could not be found.' }
   if (found.some((f) => isBlockedAddress(f.address))) return { ok: false, error: PRIVATE }
   return { ok: true, address: first.address, family: isIP(first.address) === 6 ? 6 : 4 }

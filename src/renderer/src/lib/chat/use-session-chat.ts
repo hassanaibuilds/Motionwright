@@ -82,6 +82,8 @@ export function useSessionChat(sessionId: string, status: SessionStatus) {
       run(() => invoke('chat:cancelQueued', { id: sessionId, queuedId })),
     retry: () => run(() => invoke('chat:retry', { id: sessionId })),
     cancelWait: (token: string) => run(() => invoke('chat:cancelWait', { id: sessionId, token })),
+    goBack: (turnId: string) => run(() => invoke('project:restore', { sessionId, turnId })),
+    openFolder: () => run(() => invoke('project:openFolder', { sessionId })),
     pause: () => run(() => invoke('jobs:pause', { sessionId })),
     continueWork: () => run(() => invoke('jobs:continue', { sessionId })),
   }

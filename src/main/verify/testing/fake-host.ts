@@ -24,7 +24,7 @@ export function fakeHost(onRun?: OnRun): CreativeHost & { calls: ProcessCall[] }
       : o >= 0
         ? call.args[o + 1]
         : call.args.at(-1)
-    if (out && !out.startsWith('file:')) await writeFile(out, 'fake')
+    if (out?.startsWith('/')) await writeFile(out, 'fake')
     return { code: 0, stdout: '', stderr: '' }
   }
   return {
@@ -50,7 +50,8 @@ export const chromeWithLayout =
       }
     }
     const shot = call.args.find((a) => a.startsWith('--screenshot='))
-    await writeFile(shot ? shot.slice('--screenshot='.length) : call.args.at(-1)!, 'png')
+    const out = shot ? shot.slice('--screenshot='.length) : (call.args.at(-1) ?? '')
+    if (out.startsWith('/')) await writeFile(out, 'png')
     return { code: 0, stdout: '', stderr: '' }
   }
 

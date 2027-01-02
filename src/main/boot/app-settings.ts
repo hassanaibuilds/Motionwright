@@ -79,6 +79,8 @@ export function settingsBackend(store: SettingsStore): SettingsBackend {
         dictation: s.dictation,
         memory: s.memory,
         continueAfterBreak: s.continueAfterBreak,
+        claudeUse: s.claudeUse,
+        claudeEffort: s.claudeEffort,
       }
     },
     write: async (next) => {
@@ -90,6 +92,8 @@ export function settingsBackend(store: SettingsStore): SettingsBackend {
         dictation: next.dictation,
         memory: next.memory,
         continueAfterBreak: next.continueAfterBreak,
+        claudeUse: next.claudeUse,
+        claudeEffort: next.claudeEffort,
       }))
     },
   }

@@ -1,79 +1,99 @@
 import type { Job } from '@shared/jobs'
 import type { SessionState } from '@shared/sessions'
+import type { ProjectRecord } from '../../project/record'
 import { escapeTags } from '../../security/escape-tags'
 
-/** Largest bearings text in characters (about 1.5k tokens). */
+/** Largest text of the app's own part of the bearings (about 1.5k tokens). The record is never cut. */
 export const BEARINGS_MAX = 6000
+/** Above this the agent asks the user to shorten direction and decisions; they are still sent whole. */
+export const RECORD_LONG = 12_000
 
 export type BearingsInput = {
   state: SessionState
+  /** Direction and decisions from the project folder (ADR 0034). */
+  record: Pick<ProjectRecord, 'direction' | 'decisions'>
+  /** What the app noticed about the files since the last turn, one line each. */
+  notices?: readonly string[]
+  /** Finished videos of other chats, one line each (spec 068). */
+  recentVideos?: readonly string[]
   /** Brand kit summary (W5); undefined = no kit attached or the kit is gone. */
   brandKit?: string
   /** Jobs in `state.waitingOn`, as far as the queue still knows them. */
   waitingJobs?: Pick<Job, 'id' | 'label' | 'status'>[]
+  /** The date, for schedules and facts; the app's rules are fixed text and hold none (spec 101). */
+  today?: string
+  /** Full path of the project folder: some file tools ask for full paths. */
+  folder?: string
   /** Memory index lines from `memoryIndexText` (already escaped and capped); undefined = no section. */
   memory?: string
 }
 
+/** One part of the bearings; the name is what the agent reads when it did not change. */
+export type BearingsPart = { name: string; text: string }
+
+export const joinParts = (parts: readonly BearingsPart[]): string =>
+  parts.map((p) => p.text).join('\n\n')
+
 const SHORTENED = '…(shortened)'
 
-type Parts = { brief: string; notes: readonly string[] }
+const section = (title: string, lines: readonly string[]): string[] =>
+  lines.length > 0 ? [[title, ...lines.map((l) => `- ${l}`)].join('\n')] : []
 
-/** Brief, brand kit, plan and notes can hold text copied from the web: no tag may survive (security M3). */
-const render = ({ state, brandKit, waitingJobs = [] }: BearingsInput, p: Parts): string => {
-  const out = [
-    `Brief: ${escapeTags(p.brief) || '(none)'}`,
-    `Brand kit: ${brandKit === undefined ? 'none' : escapeTags(brandKit)}`,
-  ]
-  if (state.plan.length > 0)
-    out.push(
-      ['Plan:', ...state.plan.map((s) => `- [${s.done ? 'x' : ' '}] ${escapeTags(s.title)}`)].join(
-        '\n',
-      ),
-    )
-  if (p.notes.length > 0)
-    out.push(['Notes:', ...p.notes.map((n) => `- ${escapeTags(n)}`)].join('\n'))
-  const tools = state.loadedTools.length > 0 ? state.loadedTools.join(', ') : 'core only'
-  out.push(`Loaded tools: ${tools}`)
-  if (waitingJobs.length > 0)
-    out.push(
-      [
-        'Waiting on jobs:',
-        ...waitingJobs.map((j) => `- ${escapeTags(j.label)} (${j.status}, ${j.id})`),
-      ].join('\n'),
-    )
-  return out.join('\n\n')
+/** Every part can hold text copied from the web: no tag may survive (security M3). */
+const appPart = ({ state, waitingJobs = [] }: BearingsInput, brandKit: string): string =>
+  [
+    `Brand kit: ${brandKit}`,
+    ...(state.plan.length > 0
+      ? [
+          [
+            'Plan:',
+            ...state.plan.map((s) => `- [${s.done ? 'x' : ' '}] ${escapeTags(s.title)}`),
+          ].join('\n'),
+        ]
+      : []),
+    `Loaded tools: ${state.loadedTools.length > 0 ? state.loadedTools.join(', ') : 'core only'}`,
+    ...section(
+      'Waiting on jobs:',
+      waitingJobs.map((j) => `${escapeTags(j.label)} (${j.status}, ${j.id})`),
+    ),
+  ].join('\n\n')
+
+/** The app's part within BEARINGS_MAX: a huge brand kit gives way first, then the whole part is cut. */
+const cappedAppPart = (input: BearingsInput): string => {
+  const kit = input.brandKit === undefined ? 'none' : escapeTags(input.brandKit)
+  const text = appPart(input, kit)
+  if (text.length <= BEARINGS_MAX) return text
+  const keep = Math.max(0, kit.length - (text.length - BEARINGS_MAX) - SHORTENED.length)
+  const cut = appPart(input, `${kit.slice(0, keep)}${SHORTENED}`)
+  return cut.length <= BEARINGS_MAX
+    ? cut
+    : `${cut.slice(0, BEARINGS_MAX - SHORTENED.length)}${SHORTENED}`
 }
+
+const tooLong = (chars: number): string =>
+  `DIRECTION.md and DECISIONS.md are long (${chars} characters). Show the user a shorter version and ask for approval; keep the originals in an archive file. Do not shorten them without approval.`
 
 /**
- * The bearings sent with every turn (spec 047 AC-14..AC-16, ADR 0023), built only from `session.json` and
- * the brand kit, never from chat. Sections in this order, each with its heading line:
- * `Brief:` (or "(none)"), `Brand kit:` (summary or "none"), `Plan:` (`- [x]`/`- [ ]` per step, omitted when
- * empty), `Notes:` (one `- ` line each, omitted when empty), `Loaded tools:` (comma list or "core only"),
- * `Waiting on jobs:` (`- <label> (<status>, <id>)`, omitted when empty).
- * Never longer than BEARINGS_MAX: drops the oldest notes first, then cuts the brief and marks the cut with
- * "…(shortened)".
+ * The bearings sent with every turn (ADR 0023, 0034), built from files and `session.json`, never from chat:
+ * what the app noticed, `DIRECTION.md` and `DECISIONS.md` **in full at any length**, then the app's part
+ * (brand kit, plan, loaded tools, waiting jobs; capped) and the `<memory>` section with its own cap.
  */
-const buildCore = (input: BearingsInput): string => {
-  let notes = input.state.notes
-  const brief = input.state.brief
-  let text = render(input, { brief, notes })
-  while (text.length > BEARINGS_MAX && notes.length > 0) {
-    notes = notes.slice(1)
-    text = render(input, { brief, notes })
-  }
-  if (text.length <= BEARINGS_MAX) return text
-  const over = text.length - BEARINGS_MAX
-  const keep = Math.max(0, brief.length - over - SHORTENED.length)
-  text = render(input, { brief: `${brief.slice(0, keep)}${SHORTENED}`, notes })
-  // Last resort (a huge brand kit or plan): cut the whole text.
-  return text.length <= BEARINGS_MAX
-    ? text
-    : `${text.slice(0, BEARINGS_MAX - SHORTENED.length)}${SHORTENED}`
+export const bearingsParts = (input: BearingsInput): BearingsPart[] => {
+  const { direction, decisions } = input.record
+  const chars = direction.length + decisions.length
+  const notices = [...(input.notices ?? []), ...(chars > RECORD_LONG ? [tooLong(chars)] : [])]
+  const recent = (input.recentVideos ?? []).map((v) => `- ${escapeTags(v)}`).join('\n')
+  const part = (name: string, text: string): BearingsPart[] => (text ? [{ name, text }] : [])
+  return [
+    ...part('the date', input.today ? `Today: ${input.today}` : ''),
+    ...part('the project folder', input.folder ? `Project folder: ${input.folder}` : ''),
+    ...part('notices', section('Project notices:', notices.map(escapeTags)).join('')),
+    ...part('DIRECTION.md', `DIRECTION.md:\n${escapeTags(direction.trim()) || '(empty)'}`),
+    ...part('DECISIONS.md', `DECISIONS.md:\n${escapeTags(decisions.trim()) || '(empty)'}`),
+    ...part('recent videos', recent && `<recent_videos>\n${recent}\n</recent_videos>`),
+    ...part('brand kit, plan, loaded tools and jobs', cappedAppPart(input)),
+    ...part('memory', input.memory ? `<memory>\n${input.memory}\n</memory>` : ''),
+  ]
 }
 
-/** The core bearings (capped at BEARINGS_MAX) plus the `<memory>` section, which has its own cap (spec 055). */
-export const buildBearings = (input: BearingsInput): string => {
-  const core = buildCore(input)
-  return input.memory ? `${core}\n\n<memory>\n${input.memory}\n</memory>` : core
-}
+export const buildBearings = (input: BearingsInput): string => joinParts(bearingsParts(input))

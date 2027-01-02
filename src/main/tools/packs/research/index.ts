@@ -1,5 +1,6 @@
 import { PackManifest } from '@shared/tools/manifest'
 import type { PackDefinition } from '../../types'
+import { createBrowseTools } from './browse'
 import { createFetchPage } from './fetch-page'
 import { liveResearchDeps } from './ports'
 import type { ResearchDeps } from './ports'
@@ -20,7 +21,7 @@ export const researchManifest = PackManifest.parse({
 export const createResearchPack = (deps: ResearchDeps): PackDefinition => ({
   manifest: researchManifest,
   skill: RESEARCH_SKILL,
-  tools: [createSearchWeb(deps), createFetchPage(deps)],
+  tools: [createSearchWeb(deps), createFetchPage(deps), ...createBrowseTools(deps)],
 })
 
 export const pack: PackDefinition = createResearchPack(liveResearchDeps)

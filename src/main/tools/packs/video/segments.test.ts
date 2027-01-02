@@ -63,7 +63,8 @@ describe('video segments (spec 054 AC-8, AC-9)', () => {
       segment: 2,
     }
     const host = fakeHost(async (call) => {
-      await writeFile(call.args[call.args.indexOf('-o') + 1] ?? '', 'mp4')
+      if (call.args.includes('-o'))
+        await writeFile(call.args[call.args.indexOf('-o') + 1] ?? '', 'mp4')
       return { code: 0, stdout: '', stderr: '' }
     })
     const runner = createVideoRenderRunner(host)

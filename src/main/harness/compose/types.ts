@@ -16,6 +16,7 @@ import type { Clock } from '../../jobs/clock'
 import type { Push } from '../events'
 import type { SecretCipher } from '../../dictation/cloud/secret-file'
 import type { SpeechDeps } from './dictation'
+import type { TurnDeps } from '../turn/types'
 import type { SystemPort } from '../system'
 import type { FontPorts } from './fonts'
 import type { Overrides } from './overrides'
@@ -25,6 +26,8 @@ export type Native = {
   imageTools: ImageTools
   saveFile: SaveDialog
   chooseFolder: FolderDialog
+  /** Shows a folder in Finder or Explorer. */
+  openFolder: (path: string) => Promise<void>
   /** Save dialog for the storage export zip; undefined when cancelled. */
   exportTarget: () => Promise<string | undefined>
   /** Open dialog for elements of this kind (several files). */
@@ -54,6 +57,8 @@ export type HarnessDeps = {
   host: CreativeHost
   native: Native
   appInfo: () => AppInfo
+  /** Decides what exists on this computer, such as the terminal (spec 067); `process.platform` when absent. */
+  platform?: string
   log: (message: string, error?: unknown) => void
   now?: () => number
   newId?: () => string
@@ -68,7 +73,7 @@ export type HarnessDeps = {
   /** Test seams: replace the live engines of the audio pack and the web access of the research pack. */
   packPorts?: {
     audio?: { tools: AudioToolDeps; runners: AudioRunnerDeps }
-    research?: Pick<ResearchDeps, 'searcher' | 'fetcher'>
+    research?: Pick<ResearchDeps, 'searcher' | 'fetcher'> & Partial<Pick<ResearchDeps, 'browser'>>
   }
   /** On-device dictation (spec 060); without it the `dictation:*` channels answer "not built yet". */
   speech?: SpeechDeps
@@ -76,6 +81,8 @@ export type HarnessDeps = {
   fontPorts?: FontPorts
   /** Test seam: more packs (for example a resumable test runner) added after the default ones. */
   extraPacks?: PackDefinition[]
+  /** Test seam: the small model for chores (spec 102). */
+  helper?: TurnDeps['helper']
   /** Test seams for pieces another workstream has not built yet (see `overrides.ts`). */
   overrides?: Overrides
 }

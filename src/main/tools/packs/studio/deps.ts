@@ -10,12 +10,15 @@ export type OpenCard = 'questions' | 'plan'
 export type StudioDeps = {
   /** The newest questions or plan card that has no answer or decision yet, if any. */
   openCard: (sessionId: string) => Promise<OpenCard | undefined>
+  /** This chat as plain lines, oldest first (`User: …`, `Agent: …`). */
+  chatLines: (sessionId: string) => Promise<string[]>
   newId: () => string
   now: () => number
 }
 
 export const liveStudioDeps: StudioDeps = {
   openCard: () => notImplemented('studio openCard (wired in Phase 2)'),
+  chatLines: () => notImplemented('studio chatLines'),
   newId: () => notImplemented('studio newId'),
   now: () => notImplemented('studio now'),
 }

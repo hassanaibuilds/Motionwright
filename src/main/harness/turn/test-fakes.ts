@@ -67,7 +67,12 @@ export function createRecordingBus(): RecordingBus {
   return bus
 }
 
-export type FakeToolServer = ToolServer & { opened: string[]; turnIds: string[]; closed: number }
+export type FakeToolServer = ToolServer & {
+  opened: string[]
+  turnIds: string[]
+  closed: number
+  only: (readonly string[] | undefined)[]
+}
 
 export function createFakeToolServer(
   allowedTools: string[] = ['studio_ask', 'tools_find', 'tools_load'],
@@ -76,8 +81,10 @@ export function createFakeToolServer(
     opened: [],
     turnIds: [],
     closed: 0,
-    openTurn: async (sessionId, turnId) => {
+    only: [],
+    openTurn: async (sessionId, turnId, _signal, only) => {
       server.opened.push(sessionId)
+      server.only.push(only)
       server.turnIds.push(turnId)
       return {
         serverName: 'motionwright',

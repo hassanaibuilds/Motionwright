@@ -68,6 +68,7 @@ asarUnpack:
   - node_modules/get-caller-file/**
   - node_modules/get-east-asian-width/**
   - node_modules/giget/**
+  - node_modules/has-flag/**
   - node_modules/hono/**
   - node_modules/hyperframes/**
   - node_modules/ignore/**
@@ -92,6 +93,7 @@ asarUnpack:
   - node_modules/source-map-js/**
   - node_modules/string-width/**
   - node_modules/strip-ansi/**
+  - node_modules/supports-color/**
   - node_modules/tiny-inflate/**
   - node_modules/tslib/**
   - node_modules/typed-query-selector/**

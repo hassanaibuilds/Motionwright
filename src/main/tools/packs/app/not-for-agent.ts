@@ -19,6 +19,8 @@ const DICTATION =
   'Voice dictation is the user talking into their own composer, with their microphone, models and keys (spec 060).'
 
 export const NOT_FOR_AGENT: Readonly<Record<string, string>> = {
+  'project:restore': '"Go back" undoes the agent\'s own work, so only the user may press it.',
+  'project:openFolder': 'The agent works in the project folder with its file tools.',
   'jobs:pause': PAUSE,
   'jobs:continue': PAUSE,
   'jobs:pauseAll': "Pausing every chat is the user's own control (queue sheet).",
@@ -50,8 +52,10 @@ export const NOT_FOR_AGENT: Readonly<Record<string, string>> = {
   'brand:list': OWN_PACK,
   'brand:get': OWN_PACK,
   'brand:delete': OWN_PACK,
-  'brand:usePalette': 'A button on the palette card: the agent never applies a palette itself (spec 057).',
-  'brand:setKitFont': 'The agent changes a saved kit with brand_update and brand_use_font (spec 057).',
+  'brand:usePalette':
+    'A button on the palette card: the agent never applies a palette itself (spec 057).',
+  'brand:setKitFont':
+    'The agent changes a saved kit with brand_update and brand_use_font (spec 057).',
   'brand:addKitFontFile': BYTES,
   'fonts:list': OWN_PACK,
   'fonts:use': 'A button on the font card: the agent uses brand_use_font (spec 057).',

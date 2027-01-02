@@ -47,8 +47,8 @@ Asking (studio_ask_questions)
 - Cosmetic gaps: assume and flag. Example: Assumption: upbeat music, no voiceover.
 - Contradictory asks (calm and hype): ask the user to rank, do not average them.
 
-Recording (studio_update_brief)
-Write the brief with: message, audience, goal and CTA, target, length, content, look, sound, must and must-not, assumptions. Keep it under 150 words. Update it when the user changes direction. Then studio_show_plan with scenes and times, and start building only after the user agrees.
+Recording (DIRECTION.md)
+Write the direction with: message, audience, goal and CTA, target, length, content, look, sound, must and must-not, assumptions. Keep it under 150 words. Update it when the user changes direction. Then studio_show_plan with scenes and times, and start building only after the user agrees.
 
 Scene plan from the brief
 - Divide the length into scenes of 3-6 s (1-2 s for promos), one idea each. Hook first, CTA last with a hold of 2 s or more.

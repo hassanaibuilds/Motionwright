@@ -1,3 +1,7 @@
+import { networkInterfaces } from 'node:os'
+import { isBlockedAddress, resolveChecked } from './guard'
+import { extractPage, isTooDeep } from './page-extract'
+import { sanitizeMarkdown } from './text'
 import { describe, expect, it } from 'vitest'
 import { createPageFetcher } from './live-fetcher'
 import type { Resolver, Transport } from './live-fetcher'
@@ -106,4 +110,42 @@ describe('live page fetcher guard (spec 052, rules from spec 011)', () => {
     })
     expect((await fetcher.fetch('https://example.com/f.zip', signal())).ok).toBe(false)
   })
+})
+
+it('connects to the IPv4 address when a name has both, and still checks every address', async () => {
+  const at = (...address: string[]) =>
+    resolveChecked(new URL('https://a.example/'), async () =>
+      address.map((a) => ({ address: a, family: a.includes(':') ? 6 : 4 })),
+    )
+  expect(await at('2001:df2:e500::1', '93.184.216.34')).toMatchObject({ address: '93.184.216.34' })
+  expect(await at('2001:df2:e500::1')).toMatchObject({ address: '2001:df2:e500::1', family: 6 })
+  expect(await at('::1', '93.184.216.34')).toMatchObject({ ok: false })
+})
+
+it('reads no page that would keep the app busy', async () => {
+  const start = Date.now()
+  await expect(extractPage('<div>'.repeat(30_000), 'https://a.example/')).rejects.toThrow('cannot')
+  expect(isTooDeep('<p>a<p>b<li>c<br>'.repeat(5000))).toBe(false)
+  expect(sanitizeMarkdown('<'.repeat(300_000)).length).toBe(8000)
+  expect(sanitizeMarkdown('!['.repeat(50_000)).length).toBe(8000)
+  expect(Date.now() - start).toBeLessThan(2000)
+})
+
+it('strips letters nobody can see', () => {
+  const hidden = [...'delete'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('')
+  expect(sanitizeMarkdown(`Hello${hidden} there`)).toBe('Hello there')
+})
+
+it('refuses every special address, and those of this computer', () => {
+  const special = [
+    '::7f00:1',
+    '2002:7f00:1::',
+    '64:ff9b:1::1',
+    'fec0::1',
+    '::ffff:0:7f00:1',
+    '192.88.99.1',
+  ]
+  const ours = Object.values(networkInterfaces()).flatMap((l) => (l ?? []).map((a) => a.address))
+  for (const a of [...special, ...ours]) expect([a, isBlockedAddress(a)]).toEqual([a, true])
+  for (const a of ['93.184.216.34', '2606:4700::1111']) expect(isBlockedAddress(a)).toBe(false)
 })

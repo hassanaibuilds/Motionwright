@@ -30,6 +30,12 @@ export const OUTPUT_ACTIONS: Record<string, ActionDef> = {
     hint: '{ sessionId, outputId }',
     say: () => 'Read one output',
   },
+  get_quality: {
+    channel: 'outputs:quality',
+    tier: 'safe',
+    hint: '{ sessionId, outputId, versionId }',
+    say: () => 'Read a quality result',
+  },
   rename_output: {
     channel: 'outputs:rename',
     tier: 'safe',

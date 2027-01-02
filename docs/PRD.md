@@ -1,7 +1,7 @@
 # Motionwright PRD: the creator harness
 
-Status: Approved direction · Date: 2026-12-11 · Branch: `feat/agentic-harness` (target `main`)
-Decisions: ADR 0020–0023 · Architecture: `docs/HARNESS-ARCHITECTURE.md` · Build plan: `docs/BUILD-PLAN.md`
+Status: Approved direction · Date: 2026-12-11, director harness added 2027-01-02 · Target `main`
+Decisions: ADR 0020–0023, 0033–0036 · Architecture: `docs/HARNESS-ARCHITECTURE.md` · Build plan: `docs/BUILD-PLAN.md`
 
 ## Vision
 
@@ -44,7 +44,7 @@ A desktop agentic harness for content creators, like Claude Code or Orca but for
 - When a job the agent waits on finishes, the session resumes automatically.
 
 ### R6 Quality
-- Creative packs have **verify** tools: code checks (overflow, safe area, contrast, timing, brand palette/fonts) then a contact sheet the agent looks at; max 3 passes.
+- Creative packs have code checks (overflow, safe area, contrast, timing, brand palette/fonts). Every final video goes through a **quality gate** with an independent reviewer (R10, ADR 0035).
 - Brand palette and fonts are enforced by verify; the rest of the kit is advisory.
 
 ### R7 Element library and @-mentions
@@ -58,6 +58,16 @@ A desktop agentic harness for content creators, like Claude Code or Orca but for
 
 ### R9 Data
 - Files only (ADR 0002). Old data (generations, brand sessions, brand kits) is deleted on first launch; no migration.
+
+### R10 The director harness (2027-01-02, being built)
+- A director agent leads; there is no fixed list of steps. It edits only inside the project folder, every final video goes through the quality gate, and the user has the final say.
+- Direct file editing with a restore point before each turn, and a locked terminal (ADR 0033). Windows ships without a terminal if it cannot be locked safely.
+- The project record files are the source of truth; direction and decisions are never silently cut (ADR 0034).
+- Four honest results per check; two levels, Broken and Generic; one fix round; "Not passed" is shown with reasons (ADR 0035).
+- Plugins are guidance, templates and examples (Format, Look, Extras), picked with `@`. Also variants, web app demos and explainers, long videos, playlists and code-drawn images.
+- English first; right-to-left text (Urdu) is planned from the start.
+- Old chats and projects keep opening; they get the new record files. R9's wipe was the one-time harness cutover only.
+- Later: YouTube publishing, a public plugin directory, mobile app demos.
 
 ## Non-goals (v1 of the harness)
 

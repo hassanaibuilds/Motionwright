@@ -6,13 +6,16 @@ import type { SearchResult } from '@shared/research'
 /** Per turn, keyed on `ctx.turnId`, counted under the pack's per-session lock (`lock.ts`). */
 export const MAX_SEARCHES_PER_TURN = 3
 export const MAX_PAGES_PER_TURN = 3
+/** Pages opened in the real browser, followed links included. */
+export const MAX_OPENS_PER_TURN = 10
 /** Longest page text the agent gets, cut at a paragraph. */
 export const PAGE_MAX = 8000
 export const TITLE_MAX = 200
 export const SNIPPET_MAX = 300
 export const OFF_MESSAGE = 'Research is turned off. Do not search; use what the user told you.'
 
-const TAGS = /<[^>]*>/g
+/** No `<` inside, so a long row of them costs no time. */
+const TAGS = /<[^<>]*>/g
 /** Control characters except tab and newline, zero-width, bidi and byte-order marks (code point ranges). */
 const INVISIBLE_RANGES: readonly (readonly [number, number])[] = [
   [0x00, 0x08],
@@ -21,13 +24,15 @@ const INVISIBLE_RANGES: readonly (readonly [number, number])[] = [
   [0x200b, 0x200f],
   [0x2028, 0x202e],
   [0x2060, 0x2069],
+  [0xfe00, 0xfe0f],
   [0xfeff, 0xfeff],
+  [0xe0000, 0xe0fff],
 ]
 const INVISIBLE = new RegExp(
   `[${INVISIBLE_RANGES.map(([a, b]) => `\\u{${a.toString(16)}}-\\u{${b.toString(16)}}`).join('')}]`,
   'gu',
 )
-const IMAGES = /!\[[^\]]*\]\([^)]*\)/g
+const IMAGES = /!\[[^[\]]*\]\([^()]*\)/g
 
 /** A stray angle bracket could rebuild a wrapper tag, so none survive. */
 const noBrackets = (s: string): string => s.replace(/</g, '‹').replace(/>/g, '›')

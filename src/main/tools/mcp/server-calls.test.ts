@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakePack, fakeTool } from '../catalog/fakes'
 import type { HarnessToolServer } from './server'
 import { connect, serverFixture } from './server-fixture'
@@ -7,10 +7,12 @@ let open: HarnessToolServer | undefined
 afterEach(async () => open?.close())
 
 let seenAbort = false
+let started = false
 const slow = fakePack('logo', [
   fakeTool('logo_slow', 'logo', {
     run: (_input, ctx) =>
       new Promise((resolve) => {
+        started = true
         ctx.signal.addEventListener('abort', () => {
           seenAbort = true
           resolve({ status: 'error', error: 'stopped' })
@@ -82,10 +84,26 @@ describe('spec 048 MCP server: calls', () => {
     const call = client
       .callTool({ name: 'logo_slow', arguments: { text: 'go' } })
       .catch(() => undefined)
-    await new Promise((r) => setTimeout(r, 50))
+    await vi.waitFor(() => expect(started).toBe(true), 5_000)
     ac.abort()
     await call
     expect(seenAbort).toBe(true)
     await expect(turn.close()).resolves.toBeUndefined()
+  })
+
+  it('spec 102 a turn opened for a few tools has those and refuses every other way in', async () => {
+    const { server, addSession } = await serverFixture([slow])
+    open = server
+    const id = addSession(['video_create']).id
+    const turn = await server.openTurn(id, 't', new AbortController().signal, ['logo_slow', 'nope'])
+    expect(turn.allowedTools).toEqual(['logo_slow'])
+    const client = await connect(turn.url, turn.token)
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['logo_slow'])
+    for (const call of [
+      { name: 'video_create', arguments: { text: 'x' } },
+      { name: 'tools_run', arguments: { name: 'video_create', input: { text: 'x' } } },
+      { name: 'tools_load', arguments: { names: ['video_create'] } },
+    ])
+      expect((await client.callTool(call)).isError).toBe(true)
   })
 })

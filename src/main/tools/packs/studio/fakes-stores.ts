@@ -56,6 +56,7 @@ export function fakeOutputs(dir: string): FakeOutputs {
     get: async (_s, id) => all.get(id),
     list: async () => [...all.values()],
     rollback: async (_s, id) => all.get(id) as Output,
+    makeCurrent: async (_s, id) => all.get(id) as Output,
     absolutePath: (_s, id, rel) => join(dir, 'outputs', id, rel),
   }
 }

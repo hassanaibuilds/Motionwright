@@ -59,6 +59,8 @@ export const ResearchBlock = z.object({
   url: httpUrl.optional(),
   title: z.string().optional(),
   fromCache: z.boolean().optional(),
+  /** A picture of the page (`app-media://progress/…`). */
+  picture: z.string().startsWith('app-media://progress/').optional(),
   /** The first research block of a generation carries the privacy notice. */
   notice: z.boolean().optional(),
   error: z.string().optional(),

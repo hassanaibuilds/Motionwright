@@ -17,6 +17,7 @@ describe('claude-cli mcp config', () => {
           type: 'http',
           url: 'http://127.0.0.1:5000/mcp',
           headers: { Authorization: 'Bearer abc' },
+          timeout: 900_000,
         },
       },
     })

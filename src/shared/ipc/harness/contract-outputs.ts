@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Output, OutputRef, VersionId } from '../../outputs'
+import { Quality } from '../../quality'
 import { ActivityFilter, ActivityRun } from '../../assets/activity'
 import {
   Collection,
@@ -29,6 +30,11 @@ export const outputsContract = {
   /** Outputs across all sessions, newest `updatedAt` first, filtered (PRD R8). */
   'outputs:list': { input: GalleryFilter, output: z.array(GalleryItem) },
   'outputs:get': { input: OutputRef, output: OutputDetail.nullable() },
+  /** The saved quality result of one version; null when it was never checked. */
+  'outputs:quality': {
+    input: OutputRef.extend({ versionId: VersionId }),
+    output: Quality.nullable(),
+  },
   'outputs:rename': { input: RenameOutputInput, output: GalleryItem },
   /** Opens a save (or folder) dialog in main and copies the files. The renderer never sees paths. */
   'outputs:export': { input: OutputRef.extend({ versionId: VersionId.optional() }), output: Saved },

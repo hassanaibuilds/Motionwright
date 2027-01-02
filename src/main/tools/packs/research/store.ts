@@ -49,7 +49,11 @@ export async function takeNotice(sessionDir: string): Promise<boolean> {
 const counts = new Map<string, number>()
 
 /** Counts one use of `kind` in this turn; false when `max` was already reached. Call under the lock. */
-export function useTurnSlot(turnId: string, kind: 'search' | 'page', max: number): boolean {
+export function useTurnSlot(
+  turnId: string,
+  kind: 'search' | 'page' | 'open',
+  max: number,
+): boolean {
   const key = `${turnId}:${kind}`
   const n = counts.get(key) ?? 0
   if (n >= max) return false

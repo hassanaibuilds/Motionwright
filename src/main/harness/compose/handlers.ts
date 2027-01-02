@@ -14,7 +14,8 @@ import { createChatService } from '../../sessions/chat/service'
 import { createSessionService } from '../../sessions/service'
 import { createTabsService } from '../../sessions/tabs-service'
 import type { RecoveryHandlerDeps } from '../../ipc/harness/handlers/recovery'
-import type { JobHold, JobQueue, TurnRunner } from '../ports'
+import type { JobHold, JobQueue } from '../ports'
+import type { TurnRunnerService } from '../turn/types'
 import type { Assets } from './assets'
 import type { BrandChoices } from './brand-choices'
 import type { Fonts } from './fonts'
@@ -31,7 +32,7 @@ export function composeHandlerSet(
   core: Core,
   assets: Assets,
   queue: JobQueue & JobHold,
-  turns: TurnRunner,
+  turns: TurnRunnerService,
   tools: Tools,
   memory: Pick<MemoryParts, 'store' | 'notices'>,
   recovery: Pick<RecoveryHandlerDeps, 'autoRetry' | 'pauser'>,
@@ -68,6 +69,7 @@ export function composeHandlerSet(
     toolsHandlers(tools.platform),
     jobsHandlers({
       queue,
+      ready: turns.ready,
       afterRetry: (job) => tools.trackJob(job.sessionId, job),
       log: (message, error) => deps.log(message, error),
     }),

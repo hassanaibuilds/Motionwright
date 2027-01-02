@@ -13,6 +13,9 @@ describe('research pack contract (spec 052)', () => {
     expect(pack.tools.map((t) => t.manifest.name)).toEqual([
       'research_search_web',
       'research_fetch_page',
+      'research_open_page',
+      'research_look_at_page',
+      'research_follow_link',
     ])
     for (const t of pack.tools) {
       expect(ToolManifest.safeParse(t.manifest).success).toBe(true)

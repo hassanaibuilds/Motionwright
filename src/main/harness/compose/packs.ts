@@ -14,9 +14,13 @@ import { createResearchPack } from '../../tools/packs/research'
 import { createLiveResearch } from '../../tools/packs/research/live'
 import { createStudioPack } from '../../tools/packs/studio'
 import type { OpenCard } from '../../tools/packs/studio/deps'
+import { createClaudeReviewer } from '../../review/claude-reviewer'
 import { createVideoPack } from '../../tools/packs/video'
+import { modelFor } from '../../claude/models'
+import type { ClaudeJob } from '../../claude/models'
 import { childEnv } from '../../claude/probe'
 import type { ChatLog } from '../ports'
+import { blockLines } from '../turn/transcript-lines'
 import type { Core } from './core'
 import type { MemoryParts } from './memory'
 import type { HarnessDeps } from './types'
@@ -43,10 +47,27 @@ export function composePacks(
   memory: Pick<MemoryParts, 'store' | 'mode' | 'notices'>,
   app: PackDefinition,
   brandPorts: BrandPorts,
-): PackDefinition[] {
-  const { host } = deps
+  /** Absent where the terminal does not exist (spec 067). */
+  terminal?: PackDefinition,
+): { packs: PackDefinition[]; stop: () => Promise<void> } {
+  const userTexts = async (sessionId: string): Promise<string[]> => {
+    const { blocks } = await core.chat.read(sessionId)
+    return blocks.flatMap((b) => (b.type === 'text' && b.role === 'user' ? [b.text] : []))
+  }
+  const claudePath = async (): Promise<string | undefined> => {
+    const status = await deps.engineSetup.getStatus()
+    return status.state === 'ready' ? status.path : undefined
+  }
+  const model = (job: ClaudeJob) => () => modelFor(deps.settings.current().claudeUse, job)
+  const reviewer = createClaudeReviewer({
+    claudePath,
+    env: () => childEnv(),
+    model: model('review'),
+  })
+  const host = { ...deps.host, review: deps.host.review ?? { reviewer, userTexts } }
   const studio = createStudioPack({
     openCard: openCardOf(core.chat),
+    chatLines: async (id) => (await core.chat.read(id)).blocks.flatMap(blockLines),
     newId: deps.newId ?? randomUUID,
     now: deps.now ?? Date.now,
   })
@@ -63,26 +84,21 @@ export function composePacks(
         liveAudio.runners,
       )
   const liveResearch = createLiveResearch({
-    claudePath: async () => {
-      const status = await deps.engineSetup.getStatus()
-      return status.state === 'ready' ? status.path : undefined
-    },
+    claudePath,
     env: () => childEnv(),
+    model: model('search'),
     appVersion: deps.appVersion,
   })
   const research = createResearchPack({
     ...liveResearch,
     ...deps.packPorts?.research,
     isEnabled: async () => deps.settings.current().researchEnabled,
-    userTexts: async (sessionId) => {
-      const { blocks } = await core.chat.read(sessionId)
-      return blocks.flatMap((b) => (b.type === 'text' && b.role === 'user' ? [b.text] : []))
-    },
+    userTexts,
   })
-  return [
+  const packs = [
     studio,
     jobs,
-    createVideoPack(host, (fakeAudio ?? liveAudio).runners.transcriber),
+    createVideoPack(host, (fakeAudio ?? liveAudio).runners.transcriber, userTexts),
     createImageDesignPack(host),
     createLogoPack(host),
     createBrandPack(brandPorts),
@@ -95,7 +111,9 @@ export function composePacks(
       announce: (ctx, event) => memory.notices.announce(ctx.session.id, event),
     }),
     motion,
+    ...(terminal ? [terminal] : []),
     app,
     ...(deps.extraPacks ?? []),
   ]
+  return { packs, stop: () => liveResearch.browser.stop() }
 }

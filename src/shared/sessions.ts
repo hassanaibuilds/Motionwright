@@ -29,14 +29,15 @@ export const ResumeAt = z.object({
 export type ResumeAt = z.infer<typeof ResumeAt>
 
 /**
- * The bearings: what the harness injects into every turn from `session.json`, so the agent keeps its
- * rules after compaction (ADR 0023). Written only by tools and the harness, never parsed from chat.
+ * The bearings: what the harness injects into every turn from `session.json` beside the project
+ * files, so the agent keeps its rules after compaction (ADR 0023, 0034). Written only by tools and the harness, never parsed from chat.
  */
 export const SessionState = z.object({
+  /** Chats made before spec 066 only: copied once into `DIRECTION.md`, never written any more. */
   brief: z.string().max(4000).default(''),
   brandKitId: z.uuid().optional(),
   plan: z.array(PlanStep).max(20).default([]),
-  /** Short facts the agent chose to keep (decisions, user corrections). Newest last. */
+  /** Chats made before spec 066 only: copied once into `DECISIONS.md`, never written any more. */
   notes: z.array(z.string().trim().min(1).max(300)).max(50).default([]),
   /** Tools this session loaded via `tools_load` (ADR 0021). Core tools are never listed here. */
   loadedTools: z.array(z.string()).default([]),
@@ -66,6 +67,8 @@ export const Session = z.object({
   parentSessionId: z.uuid().optional(),
   /** The engine's own session id, used to resume. Cleared when the engine reports it lost. */
   engineSessionId: z.string().optional(),
+  /** Tokens the engine session held after its last turn, set only when that turn ended well (spec 101). */
+  engineContext: z.number().int().nonnegative().optional(),
   status: SessionStatus.default('idle'),
   /** True when the user has not looked at the session since it reached done/failed/needs-you. */
   unread: z.boolean().default(false),

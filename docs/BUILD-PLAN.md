@@ -1,8 +1,25 @@
-# Build plan: the creator harness (spec 046)
+# Build plan
+
+## Now: the director harness (spec 065)
+
+Decided 2027-01-02 (ADRs 0033–0036, `docs/research/director-harness-rnd.md`). This is the order for building the app, not steps the director follows. Each step is one or more vertical slices; each spec is approved before code.
+
+| # | Step | Done when |
+| --- | --- | --- |
+| 1 | Harness core (slices in spec 065) | The tests in spec 065 pass |
+| 2 | Web demos and explainers | A short prompt and a web address give a good demo |
+| 3 | Plugins and gallery | The user picks a plugin, sees a real example and uses it |
+| 4 | Combining, variants, safe edits | Three variants with three plugins each use only their own, after a restart |
+| 5 | New plugins | Each listed plugin has a passing example |
+| 6 | Direction and brand | The user approves one direction page, once |
+| 7 | Long videos, playlists, images | A 10-minute video and a 3-episode playlist finish without a stop after approval |
+| 8 | Learning loop | One lesson goes from mistake to approved improvement |
+
+## History: the creator harness (spec 046, done)
 
 Status: complete (2026-12-11). All phases are done and merged; the harness is wired in `src/main/harness/compose/`. · PRD: `docs/PRD.md` · Architecture: `docs/HARNESS-ARCHITECTURE.md` · ADRs 0020–0023
 
-## Method: contract first, then parallel build
+### Method: contract first, then parallel build
 
 1. **Contract phase (done).** Kernel schemas and ports are written (below). Each workstream then writes its spec, its domain schemas and IPC contract, **stub modules** (real signatures, bodies call `notImplemented()`), and **red tests** named `*.pending.test.ts(x)`. `pnpm check` stays green (pending tests are skipped); `pnpm test:pending` runs only them and they fail with `NotImplementedError`.
 2. **Review.** An independent reviewer checks the contracts and tests against the PRD and ADRs. Fix until approved.
@@ -10,7 +27,7 @@ Status: complete (2026-12-11). All phases are done and merged; the harness is wi
 4. **Phase 1, parallel build (one builder per workstream).** Each builder makes its pending tests pass, renames them to `*.test.ts(x)`, deletes the old code listed for it, keeps `pnpm check` green, commits per task.
 5. **Phase 2, integration.** Wire real implementations in `src/main/index.ts`, run scenario evals, verifier pass.
 
-## Kernel (owned by the lead; workstreams request changes, never edit)
+### Kernel (owned by the lead; workstreams request changes, never edit)
 
 | File | Contents |
 |---|---|
@@ -28,7 +45,7 @@ Status: complete (2026-12-11). All phases are done and merged; the harness is wi
 | `src/main/harness/ports.ts` | OutputStore, JobQueue, Catalog, EventBus |
 | `src/main/harness/not-implemented.ts` | `notImplemented()` for stubs |
 
-## Workstreams and file ownership
+### Workstreams and file ownership
 
 A builder edits only files it owns. Shared touch points go through the kernel ports above.
 
@@ -44,7 +61,7 @@ A builder edits only files it owns. Shared touch points go through the kernel po
 
 Untouched unless a spec says so: `src/main/modules/**`, `src/main/media/**`, `src/main/voices/**`, `src/main/settings/**`, `src/main/window.ts`, themes.
 
-## Contract-phase rules for workstream writers
+### Contract-phase rules for workstream writers
 
 - Read `CLAUDE.md`, `docs/PRD.md`, `docs/HARNESS-ARCHITECTURE.md`, ADRs 0020–0023, the kernel files, and your research docs.
 - Write: `specs/features/<NNN>-*.md` (template), domain schemas, your `contract-<domain>.ts`, stubs, `*.pending.test.ts(x)`.
@@ -53,7 +70,7 @@ Untouched unless a spec says so: `src/main/modules/**`, `src/main/media/**`, `sr
 - Gate: `pnpm typecheck && pnpm lint` clean for your files; `pnpm test` green; `pnpm test:pending -- <your paths>` runs and fails only with `NotImplementedError` or assertion failures (no import or syntax errors).
 - No commits; the lead commits per workstream.
 
-## Kernel v2 and lead decisions (2026-12-11, after the first contract pass)
+### Kernel v2 and lead decisions (2026-12-11, after the first contract pass)
 
 Kernel changes (all workstreams adapt; remove local workarounds such as private `defineTool`, `JobsToolContext`, own `ChatTurns`):
 - `ToolManifest.label` (required, plain words for the chat). `ToolOutcome` ok gains `detail` (≤ 20 000 chars, e.g. skill + schemas from `tools_load`).
@@ -78,7 +95,7 @@ Decisions on open questions:
 - Audio: `audio_use_recording` handles user recordings without Kokoro; without Whisper, captions fall back to sentence timing with a warning. Captions are a file inside the video/audio output version, not a new kind. The YouTube platform guide becomes studio skill text. Destination sizes are app defaults marked unverified until checked against official pages.
 - Collections group outputs only (no brand kit or destination). Storage keeps empty-trash and export; "clear history" and "clear caches" are dropped. Old style packs (`knowledge`) are dropped unless a pack skill uses them. `hyperframes lint` stays as a video verify check. Custom canvas sizes: allowed with explicit width/height on image targets. JPEG export: Chrome writes PNG, ffmpeg converts to JPEG. Pack voice elements take file size from the sample file and length from the voice-pack catalogue.
 
-## Review round 1: lead decisions (2026-12-11, fixes for docs/reviews/contract-review.md)
+### Review round 1: lead decisions (2026-12-11, fixes for docs/reviews/contract-review.md)
 
 Seam ownership (one owner each):
 - **Session status and unread: W1 only.** W1 sets `status`/`unread` on every turn and job transition. W4 drops `report`/`nextStatus`; W4 keeps `markRead` (renderer clears unread when the session is viewed) and the boot reset. Rule: main always sets `unread` when a session reaches done/failed/needs-you; a job nobody waited on sets unread and keeps `working` if another waited job is pending, else `needs-you`. Boot reset: `working` → `idle` unless a waited-on job is still queued.
@@ -101,7 +118,7 @@ Seam ownership (one owner each):
 - **Ownership additions:** W7 owns `src/main/assets/**`, `src/shared/assets/**`, renderer `lib/{gallery,library,mentions,storage}/**`. W6 owns nothing in `src/shared/` after the destinations move.
 - **Deletions:** no Phase 1 task deletes old code outside its own new folders. **All old code is deleted in Phase 0** (below). Phase 1 builders port old behaviour from `git show main:<path>`.
 
-## Chat context continuity (2026-12-11, user requirement)
+### Chat context continuity (2026-12-11, user requirement)
 
 The agent keeps the whole chat context of a session. Owner: W1 (spec 047).
 
@@ -110,7 +127,7 @@ The agent keeps the whole chat context of a session. Owner: W1 (spec 047).
 - When the engine cannot continue (session lost, or an engine without resume), the turn gets the chat transcript instead: newest turns whole, up to `TRANSCRIPT_MAX` = 64000 chars, thinking excluded. A future engine switch uses the same path.
 - One running turn per session, so two tabs never fork the engine session. Bearings (brief, plan, notes, brand kit) are re-sent every turn on top.
 
-## Review round 2: lead decisions (2026-12-11)
+### Review round 2: lead decisions (2026-12-11)
 
 - **Read-modify-write of session state:** kernel `ToolContext.updateState(patch: StatePatch)` accepts a function `(state) => Partial<state>` that runs inside the session's write lock on the fresh state. W4 `SessionStore.update` accepts `patch | (session => patch)`, and W4 exports `updateState(sessionId, StatePatch)` + `loadSession` for W2's `createContextFactory`. Every add/remove on `waitingOn`, `notes`, `plan`, `loadedTools` uses the function form (W1 auto-resume, W2 trackJob and `tools_load`, W5 brand, W6 studio). Test: a parallel add and remove on `waitingOn` both survive. Research per-turn counters use a per-session mutex inside the pack.
 - **Voice pack skip flag:** `AppSettings.voicePackSkipped: boolean` (default false), set through `settings:update`; no voices-domain channel. Owner W4.
@@ -125,7 +142,7 @@ The agent keeps the whole chat context of a session. Owner: W1 (spec 047).
 - **Sub-agent hooks (future feature, no behaviour now):** kernel `Session.profile` (default `main`) and optional `Session.parentSessionId`. W1's `buildSystemPrompt(packLines, profile = 'main')` takes the profile; only `main` exists now. W4 lists only sessions without a parent in the sidebar. A later spec adds an `agents` pack (spawn/status/send/stop as jobs, results via `<background-result>`), profiles, depth limits and nested UI.
 - **Duplicate channels:** Phase 0 dropped `settings:get` and `app:getInfo` from the old core contract (since removed); the harness `contract-app.ts` owns them.
 
-## Phase 0: cutover (one builder, serial, before Phase 1)
+### Phase 0: cutover (one builder, serial, before Phase 1)
 
 Goal: the repo contains only the harness contracts, stubs, kept modules and pending tests; `pnpm check` is green; `pnpm dev` starts to an app shell (features may show "not built yet").
 The Phase 0 builder may edit kernel files and any old file.
@@ -138,7 +155,7 @@ The Phase 0 builder may edit kernel files and any old file.
 6. **Docs:** update `CLAUDE.md` "Folder map" and "IPC convention" to the harness layout: channels in `src/shared/ipc/harness/contract-<domain>.ts`, handlers in `src/main/ipc/harness/handlers/<domain>.ts`, composed by `composeHandlers`.
 7. One commit per step above (6 commits), `pnpm check` green after each.
 
-## Phase 1 and Phase 2 task lists
+### Phase 1 and Phase 2 task lists
 
 The task lists live in each spec ("Tasks" section): one task = one Conventional Commit, each naming the pending test files it turns green. This section sets the order rules across workstreams.
 
@@ -170,7 +187,7 @@ The lead merges the seven branches one at a time (`pnpm check` after each).
 3. Scenario evals with the fake engine (video, image, logo, brand kit, research, auto-resume, delete/restore, chat context after cancel and after lost session).
 4. `mw-verifier` over specs 046–053; fix, then mark specs done.
 
-## Follow-up slices (2026-12-11)
+### Follow-up slices (2026-12-11)
 
 Built after the harness, same method (lead adds kernel types first in `2ffa38c`, then parallel builders in worktrees, lead merges, independent verifiers + security review):
 - **054 long-form work and recovery:** voiceover in gapless parts with checkpoints (Kokoro edge silence trimmed so pauses match the plan exactly), video segments + `video_join`, resumable jobs re-queued at boot, recovery turn after a cut-off, waits for offline / usage limit / back-off, pause, continue and stop.

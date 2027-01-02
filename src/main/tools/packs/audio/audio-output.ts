@@ -22,7 +22,10 @@ export async function saveAudio(
     title: r.title,
     files: r.files,
   })
-  return { summary: r.summary.slice(0, RESULT_SUMMARY_MAX), handles: [{ outputId: out.id, versionId: out.current }] }
+  return {
+    summary: r.summary.slice(0, RESULT_SUMMARY_MAX),
+    handles: [{ outputId: out.id, versionId: out.current }],
+  }
 }
 
 export const seconds1 = (n: number): string => `${Number(n.toFixed(1))}`

@@ -21,6 +21,8 @@ describe('AC-30 settings', () => {
       voicePackSkipped: false,
       memory: 'on',
       continueAfterBreak: true,
+      claudeUse: 'balanced',
+      claudeEffort: 'medium',
       dictation: defaultDictationSettings,
     })
   })
@@ -35,6 +37,8 @@ describe('AC-30 settings', () => {
       voicePackSkipped: false,
       memory: 'on',
       continueAfterBreak: true,
+      claudeUse: 'balanced',
+      claudeEffort: 'medium',
       dictation: defaultDictationSettings,
     })
     expect(b.saved).toHaveLength(1)
@@ -58,6 +62,8 @@ describe('AC-30 sync snapshot', () => {
       voicePackSkipped: true,
       memory: 'on',
       continueAfterBreak: true,
+      claudeUse: 'balanced',
+      claudeEffort: 'medium',
       dictation: defaultDictationSettings,
     })
     const s = createAppSettings(b)
@@ -69,6 +75,8 @@ describe('AC-30 sync snapshot', () => {
       voicePackSkipped: true,
       memory: 'on',
       continueAfterBreak: true,
+      claudeUse: 'balanced',
+      claudeEffort: 'medium',
       dictation: defaultDictationSettings,
     })
     await s.update({ maxConcurrentTurns: 7 })
@@ -88,6 +96,8 @@ describe('AC-30 settings.json backend', () => {
       voicePackSkipped: false,
       memory: 'on',
       continueAfterBreak: true,
+      claudeUse: 'balanced',
+      claudeEffort: 'medium',
       dictation: defaultDictationSettings,
     })
     await b.write({
@@ -96,12 +106,15 @@ describe('AC-30 settings.json backend', () => {
       voicePackSkipped: true,
       memory: 'on',
       continueAfterBreak: true,
+      claudeUse: 'balanced',
+      claudeEffort: 'high',
       dictation: defaultDictationSettings,
     })
     expect(await store.load()).toMatchObject({
       research: { enabled: false },
       voicePack: { skipped: true },
       turns: { maxConcurrent: 6 },
+      claudeEffort: 'high',
     })
   })
 })

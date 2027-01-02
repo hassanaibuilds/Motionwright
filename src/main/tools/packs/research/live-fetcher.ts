@@ -29,17 +29,9 @@ export type PageFetcherOptions = {
 
 type RobotsAnswer = { status: number; body: string } | { error: string }
 
-/**
- * The live page reader (spec 052, rules from spec 011). Rules: http(s) on ports 80/443 only, no
- * credentials, every resolved address public, up to 3 redirects each checked again, robots.txt per host
- * (4xx = allowed, 5xx or error = refused), HTML only, readable text extracted to Markdown with a title.
- */
-export const createPageFetcher = ({
-  userAgent,
-  resolve,
-  transport,
-}: PageFetcherOptions): PageFetcher => {
-  const robots = createRobots({
+/** robots.txt through the same address rules as the pages. */
+export const createLiveRobots = ({ userAgent, resolve, transport }: PageFetcherOptions) => {
+  return createRobots({
     userAgent: userAgent.split('/')[0] ?? userAgent,
     fetchRobots: async (robotsUrl, signal) => {
       const got = await followGuarded<RobotsAnswer>(robotsUrl, {
@@ -58,6 +50,19 @@ export const createPageFetcher = ({
       return got.ok ? got.value : { error: got.error }
     },
   })
+}
+
+/**
+ * The live page reader (spec 052, rules from spec 011). Rules: http(s) on ports 80/443 only, no
+ * credentials, every resolved address public, up to 3 redirects each checked again, robots.txt per host
+ * (4xx = allowed, 5xx or error = refused), HTML only, readable text extracted to Markdown with a title.
+ */
+export const createPageFetcher = ({
+  userAgent,
+  resolve,
+  transport,
+}: PageFetcherOptions): PageFetcher => {
+  const robots = createLiveRobots({ userAgent, resolve, transport })
 
   return {
     fetch: async (raw, signal) => {

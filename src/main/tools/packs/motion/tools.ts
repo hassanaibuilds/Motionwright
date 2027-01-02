@@ -41,7 +41,7 @@ export const readManifest = ToolManifest.parse({
   summary:
     'Read one motion recipe by id: the craft rules, structure and HyperFrames pattern for that kind of video.',
   description:
-    'Returns the full recipe text for an id from motion_recipes_find. Follow its structure and timing, keep to the composition contract in the video skill, and load the libraries it lists through video_write `libs`.',
+    'Returns the full recipe text for an id from motion_recipes_find. Take the technique you need, keep to the composition contract in the video skill, and load the libraries it lists through video_write `libs`.',
   keywords: ['recipe', 'read', 'guide', 'pattern', 'motion'],
   examples: ['read the explainer recipe', 'open the chart animation recipe'],
 })

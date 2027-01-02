@@ -23,6 +23,7 @@ export const outputsHandlers = ({
 }: OutputsHandlerDeps): Pick<HarnessHandlers, OutputsChannel> => ({
   'outputs:list': (filter) => outputs.list(filter),
   'outputs:get': (ref) => outputs.get(ref),
+  'outputs:quality': ({ versionId, ...ref }) => outputs.quality(ref, versionId),
   'outputs:rename': ({ title, ...ref }) => outputs.rename(ref, title),
   'outputs:export': ({ versionId, ...ref }) => outputs.export(ref, versionId),
   'outputs:delete': (ref) => outputs.delete(ref),

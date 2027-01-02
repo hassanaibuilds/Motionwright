@@ -23,6 +23,8 @@ describe('AC-48 general settings', () => {
           voicePackSkipped: false,
           memory: 'on',
           continueAfterBreak: true,
+          claudeUse: 'balanced',
+          claudeEffort: 'medium',
           dictation: defaultDictationSettings,
         }}
         onChange={noop}
@@ -32,6 +34,8 @@ describe('AC-48 general settings', () => {
       'Web research',
       'Memory',
       'Read only',
+      'Effort',
+      'Medium (default)',
       'Turns at once',
       'Carry on after a break',
       'How many chats the agent works on at the same time',

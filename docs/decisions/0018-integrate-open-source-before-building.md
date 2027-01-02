@@ -1,6 +1,6 @@
 # 0018. Integrate open source before building
 
-Status: Accepted · Date: 2026-12-09 · Owner rule
+Status: Accepted · Date: 2026-12-09 · Owner rule · Amended by 0036
 
 ## Context
 

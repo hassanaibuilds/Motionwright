@@ -27,7 +27,7 @@ export const recipe: Recipe = {
 Rule: decide the motion language first, then animate to it. Direction is mostly subtraction: choosing what NOT to move.
 
 Step 1. One-line intent
-Audience, one message, platform, length, three mood words. Write it in the brief (studio_update_brief) so every later choice can point back to it.
+Audience, one message, platform, length, three mood words. Write it in DIRECTION.md so every later choice can point back to it.
 
 Step 2. Pick ONE personality and commit
 | Personality | Duration unit | Ease | Overshoot | Cut rhythm |

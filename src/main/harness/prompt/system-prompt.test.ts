@@ -73,6 +73,23 @@ describe('system prompt', () => {
     expect(built).toBe(0)
   })
 
+  it('spec 066 gives a chat pinned to the old rules the new ones', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mw-prompt-'))
+    await writeFile(join(dir, 'system-prompt.md'), 'You have no file access.')
+    expect(await sessionSystemPrompt(dir, () => buildSystemPrompt(lines))).toBe(
+      buildSystemPrompt(lines),
+    )
+    expect(harnessRules()).not.toContain('no file access')
+  })
+
+  it('spec 066 puts the project files first, updates them before work, and searches before guessing', () => {
+    const rules = buildSystemPrompt(lines)
+    expect(rules).toMatch(/Read INDEX\.md first/)
+    expect(rules).toMatch(/update the file first, then do the work/)
+    expect(rules).toMatch(/search the chat or ask\. Never guess/)
+    expect(rules).not.toMatch(/studio_note|studio_update_brief/)
+  })
+
   it('AC-43 builds the main profile by default and refuses an unknown profile', () => {
     expect(buildSystemPrompt(lines, 'main')).toBe(buildSystemPrompt(lines))
     expect(() => buildSystemPrompt(lines, 'researcher')).toThrow('Unknown agent profile')

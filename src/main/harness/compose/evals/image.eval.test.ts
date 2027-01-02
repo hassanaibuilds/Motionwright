@@ -24,7 +24,7 @@ describe('eval: image design (spec 046)', () => {
 
     const calls = (await kit.blocks(id)).filter((b) => b.type === 'tool-call')
     expect(calls.map((c) => c.name)).toEqual(
-      expect.arrayContaining(['tools_find', 'tools_load', 'tools_run']),
+      expect.arrayContaining(['tools_find', 'tools_load', 'image_export']),
     )
     expect(calls.every((c) => c.state === 'done')).toBe(true)
     const [job] = await kit.harness.queue.list({ sessionId: id })

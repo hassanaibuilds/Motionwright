@@ -7,6 +7,7 @@ import type { FakeToolContext } from '../../../verify/testing/fake-context'
 import { fakeHost } from '../../../verify/testing/fake-host'
 import type { ProcessCall } from '../../../verify/testing/fake-host'
 import { runTool } from '../../../verify/testing/run-tool'
+import { noteFailedFinal, roundKey } from '../../../quality/rounds'
 import { JobPaused } from '../../job-paused'
 import { createVideoPack } from '.'
 import { createVideoBatchRunner } from './batch-runner'
@@ -29,7 +30,7 @@ const rendering =
     const dir = c.args[c.args.indexOf('render') + 1]!
     if (failOn.some((k) => dir.endsWith(k)))
       return { code: 1, stdout: '', stderr: '✗ boom in scene' }
-    await writeFile(outFile(c), 'mp4')
+    if (c.args.includes('-o')) await writeFile(outFile(c), 'mp4')
     return { code: 0, stdout: '', stderr: '' }
   }
 const payload = (t: FakeToolContext, over: Record<string, unknown> = {}) => ({
@@ -125,6 +126,26 @@ describe('video.batch runner', () => {
       'Rendering 3 of 3',
     ])
   })
+  it('gives every row the worked-out times, and renders again when they change (spec 068)', async () => {
+    const { t, root } = await withTemplate()
+    const film = (at: number) =>
+      writeFile(
+        join(root, 'TIMELINE.json'),
+        JSON.stringify({
+          seconds: 10,
+          scenes: [{ id: 'all', start: 0 }],
+          events: [{ id: 'hit', scene: 'all', kind: 'reveal', at }],
+        }),
+      )
+    await film(2)
+    expect((await run(t)).host.calls).toHaveLength(3)
+    const times = () => readFile(join(root, 'batch', '002', 'timeline.js'), 'utf8')
+    expect(await times()).toContain('"at":2')
+    expect((await run(t)).host.calls).toHaveLength(0)
+    await film(3)
+    expect((await run(t)).host.calls).toHaveLength(3)
+    expect(await times()).toContain('"at":3')
+  })
   it('numbers the versions when there is no label column and adds to a given output', async () => {
     const { t } = await withTemplate()
     const out = await t.outputs.create({
@@ -180,5 +201,27 @@ describe('video.batch runner', () => {
     ac.abort()
     await expect(run(t, undefined, {}, ac.signal)).rejects.toThrow(/cancelled/)
     expect(existsSync(join(root, 'batch', '001', 'renders'))).toBe(false)
+  })
+})
+
+describe('a batch of finals', () => {
+  it('is refused after two that did not pass', async () => {
+    const { t } = await withTemplate()
+    const pack = createVideoPack(fakeHost())
+    const input = { name: 'ads', title: 'Ads', rows: [{ city: 'Oslo' }], stage: 'final' }
+    await noteFailedFinal(t.sessionDir, roundKey('ads'))
+    expect(await runTool(pack, 'video_batch', input, t)).toMatchObject({ status: 'queued' })
+    await noteFailedFinal(t.sessionDir, roundKey('ads'))
+    expect(await runTool(pack, 'video_batch', input, t)).toMatchObject({ status: 'error' })
+  })
+  it('does not add the same versions again when the job runs again after a restart', async () => {
+    const { t } = await withTemplate()
+    const p = payload(t)
+    const ctx = fakeRunContext(t, { kind: 'video.batch', lane: 'render', payload: p })
+    const runner = createVideoBatchRunner(fakeHost(rendering()))
+    const first = await runner.run(runner.payload.parse(p), ctx)
+    const again = await runner.run(runner.payload.parse(p), ctx)
+    expect(again.handles).toEqual(first.handles)
+    expect(ctx.outputs.all[0]!.versions).toHaveLength(3)
   })
 })

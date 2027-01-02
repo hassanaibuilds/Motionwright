@@ -17,6 +17,8 @@ export const OutputVersion = z.object({
   seconds: z.number().positive().optional(),
   /** What changed, in a few words. */
   note: z.string().max(200).optional(),
+  /** Videos: a final render must have a saved quality result (spec 069). Older versions have no stage. */
+  stage: z.enum(['draft', 'final']).optional(),
   /** Source files (HTML, SVG, composition) relative to the session folder, so verify and revise can find them. */
   source: z.array(z.string().min(1)).optional(),
 })

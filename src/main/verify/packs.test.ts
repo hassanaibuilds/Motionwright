@@ -96,6 +96,7 @@ describe('AC-4 job runners', () => {
       ['video.broll', 'render'],
       ['video.transcribe', 'render'],
       ['video.batch', 'render'],
+      ['video.gate', 'render'],
       ['image.export', 'still'],
       ['logo.export', 'still'],
     ])
@@ -135,6 +136,7 @@ describe('AC-4 job runners', () => {
         stage: 'draft',
         target: 'youtube-short',
       },
+      'video.gate': { sessionId: id, outputId: id, versionId: 'v1' },
       'image.export': {
         sessionId: id,
         name: 'a',

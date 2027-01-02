@@ -2,6 +2,9 @@ import type { ChatBlock } from '@shared/chat-blocks'
 
 type Block<T extends ChatBlock['type']> = Extract<ChatBlock, { type: T }>
 
+/** File names per transcript line. */
+const SHOWN_FILES = 20
+
 const oneLine = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
 /** Every string an answer carries except its question id (picked option ids, own words). */
@@ -61,6 +64,13 @@ export const blockLines = (b: ChatBlock): string[] => {
     }
     case 'research':
       return [`Research ${b.kind}: ${oneLine(b.query)}`]
+    case 'changes': {
+      const what =
+        b.source === 'turn' ? 'Files changed' : 'The user pressed Go back; files put back'
+      const more = b.total > SHOWN_FILES ? ` and ${b.total - SHOWN_FILES} more` : ''
+      const names = b.files.slice(0, SHOWN_FILES).map((f) => `${f.path} (${f.change})`)
+      return [`${what}: ${names.join(', ')}${more}`]
+    }
     case 'error':
       return [`Error: ${oneLine(b.message)}`]
     default:

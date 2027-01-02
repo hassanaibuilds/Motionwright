@@ -57,6 +57,7 @@ export function fakeOutputs(root = '/outputs'): FakeOutputs {
     get: async (_sessionId, outputId) => all.find((x) => x.id === outputId),
     list: async (sessionId) => all.filter((o) => !sessionId || o.sessionId === sessionId),
     rollback: async (_s, outputId, to) => ({ ...find(outputId), current: to }),
+    makeCurrent: async (_s, outputId, to) => Object.assign(find(outputId), { current: to }),
     absolutePath: (sessionId, outputId, relative) => `${root}/${sessionId}/${outputId}/${relative}`,
   }
 }

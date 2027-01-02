@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FakeStep } from '../../engine/fake'
 import { buildKit, until } from './e2e-kit'
 
-const STATUS: FakeStep = { tool: 'studio_note', input: { text: 'Launch video for small bakeries' } }
+const STATUS: FakeStep = { tool: 'studio_update_plan', input: { steps: ['Script'] } }
 
 describe('harness end to end (fake engine, real MCP server)', () => {
   it('send, tool call, blocks, done', async () => {
@@ -15,7 +15,7 @@ describe('harness end to end (fake engine, real MCP server)', () => {
     const turn = (await kit.blocks(id)).findLast((b) => b.type === 'turn')
     expect(turn).toMatchObject({ state: 'done' })
     const call = (await kit.blocks(id)).find((b) => b.type === 'tool-call')
-    expect(call).toMatchObject({ name: 'studio_note', state: 'done' })
+    expect(call).toMatchObject({ name: 'studio_update_plan', state: 'done' })
     const session = await kit.harness.store.get(id)
     expect(session?.status).toBe('done')
     expect(session?.unread).toBe(true)

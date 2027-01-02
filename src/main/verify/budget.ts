@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { roundsFile } from '../quality/rounds'
 import { MAX_VERIFY_PASSES, VerifyBudget } from '@shared/verify'
 
 /**
@@ -48,7 +49,10 @@ export function takeVerifyPass(sessionDir: string, outputId: string): Promise<Pa
   })
 }
 
-/** Clears every output's count for the session. A missing file is fine. */
+/** Clears every output's count and the failed finals for the session. Missing files are fine. */
 export function resetVerifyBudgets(sessionDir: string): Promise<void> {
-  return serial(sessionDir, () => rm(budgetFile(sessionDir), { force: true }))
+  return serial(sessionDir, async () => {
+    await rm(budgetFile(sessionDir), { force: true })
+    await rm(roundsFile(sessionDir), { force: true })
+  })
 }

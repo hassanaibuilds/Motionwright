@@ -61,6 +61,8 @@ export const TurnBlock = z.object({
   startedAt: z.number().int().nonnegative(),
   endedAt: z.number().int().nonnegative(),
   state: z.enum(['done', 'stopped', 'failed']),
+  /** The helper did this turn, not the director (spec 102). */
+  helper: z.boolean().optional(),
 })
 
 /** How a message sent while Claude works is delivered (spec 024). */

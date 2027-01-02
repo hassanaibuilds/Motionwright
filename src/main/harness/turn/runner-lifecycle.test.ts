@@ -1,5 +1,6 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { projectDir } from '../../project/paths'
 import { describe, expect, it } from 'vitest'
 import type { ChatBlock } from '@shared/chat-blocks'
 import { createFakeEngine } from '../../engine/fake'
@@ -25,7 +26,7 @@ describe('turn runner lifecycle', () => {
     const turn = engine.turns[0]
     expect(turn?.prompt).toContain('make a logo')
     expect(turn?.bearings).toContain('Logo for Acme')
-    expect(turn?.workingDir).toBe(rig.deps.sessionDir(s.id))
+    expect(turn?.workingDir).toBe(projectDir(rig.deps.sessionDir(s.id)))
     expect(turn?.engineSessionId).toBeUndefined()
     expect(turn?.newEngineSessionId).toEqual(expect.any(String))
     expect(turn?.mcp).toMatchObject({ serverName: 'motionwright', token: 'token-1' })
@@ -40,19 +41,21 @@ describe('turn runner lifecycle', () => {
     expect(rig.runner.isRunning(s.id)).toBe(false)
   })
 
-  it('AC-16 rebuilds bearings from session.json every turn while the system prompt stays fixed', async () => {
+  it('AC-16 rebuilds bearings from the project files and session.json every turn while the system prompt stays fixed', async () => {
     const engine = createFakeEngine([{ stream: 'ok' }])
     const rig = await createRunnerRig(() => engine)
     const s = await rig.newSession()
     await rig.runner.send(s.id, { text: 'one' }, 'queue')
     await rig.runner.idle(s.id)
     await rig.sessions.update(s.id, {
-      state: { ...s.state, brief: 'Changed brief', loadedTools: ['video_render'] },
+      state: { ...s.state, loadedTools: ['video_render'] },
     })
+    const folder = projectDir(rig.deps.sessionDir(s.id))
+    await writeFile(join(folder, 'DIRECTION.md'), 'Changed direction')
     rig.packLines.push('audio: voiceover')
     await rig.runner.send(s.id, { text: 'two' }, 'queue')
     await rig.runner.idle(s.id)
-    expect(engine.turns[1]?.bearings).toContain('Changed brief')
+    expect(engine.turns[1]?.bearings).toContain('Changed direction')
     expect(engine.turns[1]?.bearings).toContain('video_render')
     expect(engine.turns[1]?.systemPrompt).toBe(engine.turns[0]?.systemPrompt)
     expect(engine.turns[1]?.engineSessionId).toBe(engine.turns[0]?.newEngineSessionId)

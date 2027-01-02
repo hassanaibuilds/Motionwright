@@ -3,7 +3,8 @@ import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CompositionLib } from '@shared/motion-recipes'
-import { hyperframesEnv } from '../../../verify/checks/hyperframes-lint'
+import { hyperframesTools } from '../../../verify/modules'
+import { renderEnv } from './render-args'
 import { processHost } from '../../../verify/process'
 import { REAL, realModulePath, realToolContext } from '../../../verify/testing/real-tools'
 import { runTool } from '../../../verify/testing/run-tool'
@@ -26,11 +27,13 @@ describe.skipIf(!REAL)('composition libraries seek frame-exactly in real Chrome'
       .digest('hex')
 
   const snapshot = async (script: string, dir: string, out: string): Promise<string[]> => {
+    const found = await hyperframesTools(realModulePath)
+    if (!found.ok) throw new Error(found.error)
     const run = await processHost.run(
       {
         file: process.execPath,
         args: [script, 'snapshot', dir, '--at', '0.25,0.75', '--no-end', '--out', out],
-        env: hyperframesEnv(),
+        env: renderEnv(found.tools),
       },
       { signal },
     )

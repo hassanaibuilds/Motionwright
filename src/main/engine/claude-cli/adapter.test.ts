@@ -48,8 +48,10 @@ posix('Claude CLI engine with a fake claude', () => {
       }),
     )
     const argv = (await readFile(join(dir, 'argv.txt'), 'utf8')).split('\n')
-    expect(argv[argv.indexOf('--allowedTools') + 1]).toBe('mcp__motionwright__studio_ask')
-    expect(argv[argv.indexOf('--tools') + 1]).toBe('')
+    expect(argv[argv.indexOf('--allowedTools') + 1]).toBe(
+      'Edit(./**),mcp__motionwright__studio_ask',
+    )
+    expect(argv[argv.indexOf('--tools') + 1]).toBe('Read,Edit,Write,Glob,Grep')
     expect(await readFile(join(dir, 'system.md'), 'utf8')).toBe(systemPrompt)
     expect(JSON.parse(await readFile(join(dir, 'mcp.json'), 'utf8'))).toMatchObject({
       mcpServers: { motionwright: { type: 'http', headers: { Authorization: 'Bearer t' } } },
@@ -76,6 +78,7 @@ posix('Claude CLI engine with a fake claude', () => {
     expect(env).toContain('KEEP_ME=1')
     expect(env).toContain('CLAUDE_CODE_DISABLE_CLAUDE_MDS=1')
     expect(env).toContain('CLAUDE_CODE_DISABLE_AUTO_MEMORY=1')
+    expect(env).toContain('CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=0')
     expect(env).not.toContain('ANTHROPIC_API_KEY')
   })
 

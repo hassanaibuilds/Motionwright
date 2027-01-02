@@ -23,7 +23,7 @@ export const MAX_LOAD_PER_CALL = 10
 /** Longest pack skill text; `tools_load` returns it once per pack. */
 export const SKILL_MAX = 8000
 /** Largest preview image sent to the model as MCP image content. */
-export const MAX_PREVIEW_BYTES = 256 * 1024
+export const MAX_PREVIEW_BYTES = 2 * 1024 * 1024
 /** Marker added where the harness shortened a tool's text. */
 export const TRUNCATED_MARK = ' [truncated]'
 

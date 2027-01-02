@@ -1,3 +1,4 @@
+import { videoLook } from './look-manifest'
 import { videoBroll, videoTranscribe } from './broll-manifest'
 import { videoJoin } from './join-manifest'
 import type { PackManifest, Requirement, ToolManifest } from '@shared/tools/manifest'
@@ -113,7 +114,7 @@ export const videoVerify: ToolManifest = {
   summary:
     'Verify a rendered video: check timing, canvas size and brand colours/fonts, then return a keyframe contact sheet.',
   description:
-    'Runs code checks on the composition the version was rendered from (HyperFrames lint, duration within the target limit, clips inside the timeline, canvas equals the target, brand palette and fonts when a kit is applied) and grabs keyframes of the rendered version into one contact sheet you look at. At most 3 passes per output until the user replies; then show the user.',
+    'Runs the quality checks on a draft as advice: fonts and letters, page errors, cut-off or overlapping text, contrast, size and length, blank frames, flashing, still stretches, repeated layout, sound, numbers without a source, plus the target limits and the brand kit. Returns what failed, what needs a look and what was not checked, and a sheet of frames at the moments of TIMELINE.json for you to look at. A final is checked by the app itself when it is rendered; for a final this shows that saved result.',
   keywords: [
     'verify',
     'check',
@@ -142,6 +143,7 @@ export const videoToolManifests = [
   videoWrite,
   videoRenderDraft,
   videoRenderFinal,
+  videoLook,
   videoVerify,
   videoJoin,
   videoTranscribe,

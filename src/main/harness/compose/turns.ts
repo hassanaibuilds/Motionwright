@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { projectHandlers } from '../../ipc/harness/handlers/project'
+import { createGoBack } from '../../project/go-back'
+import { createRestoreStore } from '../../project/restore/store'
+import { createTurnFiles } from '../../project/turn-files'
 import { brandSummary } from '../../tools/packs/brand-kit/store'
 import { resetVerifyBudgets } from '../../verify/budget'
 import { startAutoResume } from '../turn/auto-resume'
+import { directorChoice } from '../../claude/models'
 import { createTurnRunner } from '../turn/runner'
 import { systemClock } from '../../jobs/clock'
 import type { JobHold, JobQueue } from '../ports'
@@ -14,6 +19,7 @@ import type { Assets } from './assets'
 import type { Core } from './core'
 import type { MemoryParts } from './memory'
 import { createEngineRegistry } from './engine'
+import { liveHelper } from './helper'
 import type { composeTools } from './tools'
 import type { HarnessDeps } from './types'
 
@@ -45,10 +51,29 @@ export function composeTurns(
     },
     newId,
   })
+  const sessionDir = (id: string): string => join(deps.dataDir, 'sessions', id)
+  const restore = createRestoreStore()
+  const files = createTurnFiles({
+    restore,
+    sessionDir,
+    sessions: core.store,
+    chat: core.chat,
+    now,
+    newId,
+    log: deps.log,
+  })
+  // A model the user set in the environment of Claude Code stays the one that directs.
+  const pinned = (): boolean => Boolean(process.env['ANTHROPIC_MODEL'])
   const runner = createTurnRunner({
+    directorModel: () => {
+      const { claudeUse, claudeEffort } = deps.settings.current()
+      return directorChoice(claudeUse, claudeEffort, pinned())
+    },
+    helper: deps.helper ?? liveHelper(deps),
+    files,
     autoRetry,
     sessions: core.store,
-    sessionDir: (id) => join(deps.dataDir, 'sessions', id),
+    sessionDir,
     chat: core.chat,
     bus: core.bus,
     tools: tools.platform.server,
@@ -76,6 +101,23 @@ export function composeTurns(
     now,
     newId,
   })
+  const goBack = createGoBack({
+    restore,
+    sessionDir,
+    sessions: core.store,
+    jobs: queue,
+    runner,
+    autoRetry,
+    chat: core.chat,
+    now,
+    newId,
+  })
+  const project = projectHandlers({
+    goBack,
+    sessions: core.store,
+    sessionDir,
+    openFolder: deps.native.openFolder,
+  })
   const startResume = (bootedAt?: number) =>
     startAutoResume({
       jobs: queue,
@@ -86,5 +128,5 @@ export function composeTurns(
       newId,
       bootedAt,
     })
-  return { runner, startResume, autoRetry, pauser }
+  return { runner, startResume, autoRetry, pauser, files, project }
 }

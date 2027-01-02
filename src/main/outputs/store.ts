@@ -14,6 +14,8 @@ export type OutputStoreDeps = {
   now: () => Date
   newId: () => string
   trash: Pick<TrashStore, 'put' | 'putMany'>
+  /** Told when something next to a version changed (`OutputStore.touched`). */
+  touched?: (sessionId: string) => void
 }
 
 /**
@@ -111,7 +113,13 @@ export function createOutputStore(deps: OutputStoreDeps): OutputFiles {
     },
     rollback: (sid, oid, to) =>
       change(sid, oid, (o) => rollbackOutput(folder(sid, oid), o, to, deps.trash, stamp())),
+    makeCurrent: (sid, oid, to) =>
+      change(sid, oid, async (o) => {
+        if (!o.versions.some((v) => v.id === to)) throw new Error(`Version ${to} does not exist.`)
+        return { ...o, current: to, updatedAt: stamp() }
+      }),
     absolutePath: (sid, oid, relative) => insideFolder(folder(sid, oid), relative),
+    touched: (sid) => deps.touched?.(sid),
     folder,
     rename: (sid, oid, title) => change(sid, oid, async (o) => ({ ...o, title: title.trim() })),
     setCollections: (sid, oid, ids) =>

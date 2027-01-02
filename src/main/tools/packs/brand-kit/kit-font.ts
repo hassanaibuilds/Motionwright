@@ -4,7 +4,10 @@ import type { FontGate } from '../../../fonts/gate'
 import { fontOf } from './choices'
 import type { BrandKitStore } from './store'
 
-export type KitFontDeps = { kits: Pick<BrandKitStore, 'get' | 'update'>; gate: Pick<FontGate, 'ensure'> }
+export type KitFontDeps = {
+  kits: Pick<BrandKitStore, 'get' | 'update'>
+  gate: Pick<FontGate, 'ensure'>
+}
 
 /**
  * Sets the heading or body font of a saved kit (spec 057 AC-8). Same usable gate as a draft's font (a catalogue

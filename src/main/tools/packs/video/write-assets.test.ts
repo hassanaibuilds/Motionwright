@@ -112,7 +112,7 @@ describe('AC-45 video.render keeps the captions with the video version', () => {
     }
     const ctx = fakeRunContext(t, { kind: 'video.render', lane: 'render', payload })
     const host = fakeHost(async (call) => {
-      await writeFile(call.args[call.args.indexOf('-o') + 1]!, 'mp4')
+      if (call.args.includes('-o')) await writeFile(call.args[call.args.indexOf('-o') + 1]!, 'mp4')
       return { code: 0, stdout: '', stderr: '' }
     })
     const runner = createVideoRenderRunner(host)

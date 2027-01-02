@@ -1,6 +1,6 @@
 # 0011. Agent harness: scope, context and app-provided tools
 
-Status: Accepted · Date: 2026-12-08 · Amended by 0020, 0021, 0023 (one agent, dynamic tools, sessions)
+Status: Accepted · Date: 2026-12-08 · Amended by 0020, 0021, 0023 (one agent, dynamic tools, sessions) · Partly replaced by 0033 (point 3) and 0034 (point 5)
 
 ## Context
 

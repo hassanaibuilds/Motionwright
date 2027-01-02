@@ -1,3 +1,4 @@
+import { StoppedByUser } from '../tools/stopped'
 import { TERMINAL_JOB_STATUSES } from '@shared/jobs'
 import type { Job } from '@shared/jobs'
 import { background, CANCEL_GRACE_MS, ended, persist, releaseSlot } from './core'
@@ -28,7 +29,7 @@ export async function cancelLocked(core: QueueCore, jobId: string): Promise<Job>
 export function stopRunner(core: QueueCore, entry: RunningEntry, withGrace: boolean): void {
   entry.ended = true
   entry.throttle?.stop()
-  entry.controller.abort()
+  entry.controller.abort(new StoppedByUser())
   if (!withGrace) return
   entry.clearGrace = core.deps.clock.setTimer(
     () =>

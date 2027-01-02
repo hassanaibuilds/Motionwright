@@ -5,6 +5,7 @@ import type { ToolOutcome } from '@shared/tools/manifest'
 import { defineTool } from '../../types'
 import type { ToolDefinition } from '../../types'
 import { workDir } from '../../../verify/workspace'
+import { finalRefused, roundKey, SHOW_USER } from '../../../quality/rounds'
 import { VideoBatchInput } from './batch-inputs'
 import { videoBatch } from './batch-manifest'
 import { checkRows, loadsRowScript, rowsFromCsv } from './batch-rows'
@@ -66,6 +67,9 @@ export const videoBatchTool: ToolDefinition = defineTool({
           'Pass the outputId of a video, or leave it out.',
         )
     }
+    const refused =
+      input.stage === 'final' && (await finalRefused(ctx.sessionDir, roundKey(input.name)))
+    if (refused) return fail(refused, SHOW_USER)
     const label = `Rendering ${String(rows.length)} ${input.stage} videos of ${input.title}`
     const { jobId, position } = await ctx.enqueue({
       sessionId: ctx.session.id,
@@ -86,7 +90,7 @@ export const videoBatchTool: ToolDefinition = defineTool({
     })
     return {
       status: 'queued',
-      summary: `${label} is queued (position ${String(position)}). You will get the result when it is done.`,
+      summary: `${label} is queued (position ${String(position)}). You will get the result when it is done.${input.stage === 'final' ? ` It takes up to ${String(rows.length)} reviews by the second agent; tell the user.` : ''}`,
       jobId,
       position,
     }

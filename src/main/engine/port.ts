@@ -1,4 +1,5 @@
 import type { EngineCapabilities, EngineEvent } from '@shared/engine'
+import type { ModelChoice } from '../claude/models'
 import type { ImageMime } from '@shared/attachments'
 
 /** An image the model sees: bytes as base64, already within the model limits. */
@@ -21,7 +22,7 @@ export type EngineTurnInput = {
   images?: ModelImage[]
   /** Fixed for the life of the session (cache-safe): harness rules + pack list. */
   systemPrompt: string
-  /** Bearings built from `session.json` every turn: brief, brand kit, plan, notes, loaded tools. */
+  /** Bearings rebuilt every turn: direction and decisions from the project folder, brand kit, plan, loaded tools. */
   bearings: string
   /**
    * Earlier chat, only when the engine cannot continue its own session (lost, or a different engine):
@@ -35,9 +36,13 @@ export type EngineTurnInput = {
    * failed first turn still leaves a session to continue. Ignored when `engineSessionId` is set.
    */
   newEngineSessionId?: string
-  /** The session folder; stays the same so the engine can resume. */
+  /** The project folder, the only one the engine may read and edit (ADR 0033); stays the same so it can resume. */
   workingDir: string
   mcp: McpEndpoint
+  /** The model for this turn; the account's own when absent (spec 102). */
+  model?: ModelChoice
+  /** A chore: the engine can only read files, and nothing of the turn is kept for later. */
+  errand?: boolean
   signal: AbortSignal
 }
 
