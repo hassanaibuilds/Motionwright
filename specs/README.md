@@ -41,6 +41,7 @@ Earlier specs (001–045) described the generation-based app and were removed on
 | 072 | Remake the intro (proof of the core)              | in progress |
 | 101 | Fewer tokens for the same result                  | done        |
 | 102 | The right model for each step                     | done        |
+| 103 | Live progress in the chat                         | draft       |
 
 ## Skills mapped to the workflow (Matt Pocock, in `.claude/skills/`)
 
