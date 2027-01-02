@@ -9,6 +9,7 @@ export const RECORD_FILES = [
   'FACTS.md',
   'PLAN.md',
   'LESSONS.md',
+  'HISTORY.md',
   'PROJECT.json',
 ] as const
 export type RecordFile = (typeof RECORD_FILES)[number]
@@ -27,6 +28,7 @@ Read this first, then only the files the task needs. Add every new file here.
 | FACTS.md | Claims with their source; what is real and what is illustrative |
 | PLAN.md | Now: the open question, the next action, what is finished. Rewrite it, do not log. |
 | LESSONS.md | The user's corrections in their own words, and the rule that follows |
+| HISTORY.md | One line per finished video, so the next one is different |
 | PROJECT.json | Language, text direction and finished work with its files (the app reads this) |
 `
 
@@ -41,6 +43,7 @@ const DIRECTION = `# Direction
 - Must include:
 - Limits:
 - Avoid:
+- Assumed (chosen without asking):
 `
 
 const DECISIONS = `# Decisions
@@ -67,6 +70,12 @@ const LESSONS = `# Lessons
 One line each: what the user said, the rule, how to check it.
 `
 
+const HISTORY = `# Finished videos
+
+One line each, newest last, starting with "- ": name; opening; structure; main shot; camera; sound; ending.
+
+`
+
 const oneLine = (text: string): string => text.replace(/\s*\n\s*/g, ' ').trim()
 
 /** The first content of each record file. An older chat's brief, notes and plan are copied in whole. */
@@ -81,5 +90,6 @@ export const recordTemplates = (seed: Seed): Record<RecordFile, string> => ({
     ? `${PLAN}\n## Steps from earlier in this chat\n\n${seed.plan.map((s) => `- [${s.done ? 'x' : ' '}] ${oneLine(s.title)}\n`).join('')}`
     : PLAN,
   'LESSONS.md': LESSONS,
+  'HISTORY.md': HISTORY,
   'PROJECT.json': `${JSON.stringify(ProjectInfo.parse({}), null, 2)}\n`,
 })

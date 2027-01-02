@@ -14,6 +14,8 @@ export type BearingsInput = {
   record: Pick<ProjectRecord, 'direction' | 'decisions'>
   /** What the app noticed about the files since the last turn, one line each. */
   notices?: readonly string[]
+  /** Finished videos of other chats, one line each (spec 068). */
+  recentVideos?: readonly string[]
   /** Brand kit summary (W5); undefined = no kit attached or the kit is gone. */
   brandKit?: string
   /** Jobs in `state.waitingOn`, as far as the queue still knows them. */
@@ -74,6 +76,11 @@ export const buildBearings = (input: BearingsInput): string => {
     ...section('Project notices:', notices.map(escapeTags)),
     `DIRECTION.md:\n${escapeTags(direction.trim()) || '(empty)'}`,
     `DECISIONS.md:\n${escapeTags(decisions.trim()) || '(empty)'}`,
+    ...(input.recentVideos?.length
+      ? [
+          `<recent_videos>\n${input.recentVideos.map((v) => `- ${escapeTags(v)}`).join('\n')}\n</recent_videos>`,
+        ]
+      : []),
     cappedAppPart(input),
     ...(input.memory ? [`<memory>\n${input.memory}\n</memory>`] : []),
   ].join('\n\n')
