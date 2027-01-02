@@ -20,7 +20,12 @@ export type ResultLine = {
   /** `errors` joined by newlines, else `result`, else empty. */
   message: string
   sessionId?: string
-  usage?: { inputTokens?: number; outputTokens?: number; cachedTokens?: number }
+  usage?: {
+    inputTokens?: number
+    outputTokens?: number
+    cachedTokens?: number
+    storedTokens?: number
+  }
 }
 
 /** Rate-limit windows the CLI reports (`rate_limit_event`), for Setup & Settings. */
@@ -47,6 +52,7 @@ const resultOf = (r: ResultJson): ResultLine => {
       inputTokens: u.input_tokens,
       outputTokens: u.output_tokens,
       cachedTokens: u.cache_read_input_tokens,
+      storedTokens: u.cache_creation_input_tokens,
     },
   }
 }

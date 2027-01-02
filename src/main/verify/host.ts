@@ -1,3 +1,4 @@
+import type { ReviewDeps } from '../review/port'
 import { notImplemented } from '../harness/not-implemented'
 
 /**
@@ -12,7 +13,12 @@ export type RunProcess = (
   opts: { signal: AbortSignal; onLine?: (line: string) => void },
 ) => Promise<ProcessResult>
 
-export type CreativeHost = { run: RunProcess; now: () => Date }
+export type CreativeHost = {
+  run: RunProcess
+  now: () => Date
+  /** The second agent that judges finished films (spec 070); absent = "Not reviewed". */
+  review?: ReviewDeps
+}
 
 /** Placeholder so `pack` exports load at import time; `run` throws until Phase 2 wires `processHost`. */
 export const unwiredHost: CreativeHost = {
