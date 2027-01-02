@@ -8,7 +8,9 @@ import { videoExcuseTool, videoReportProblemTool } from '../tools/packs/video/qu
 import { fakeToolContext } from '../verify/testing/fake-context'
 import type { FakeToolContext } from '../verify/testing/fake-context'
 import { fakeOutputs } from '../verify/testing/fake-outputs'
-import { copyPage } from './film'
+import type { Picture } from './picture/analyse'
+import { pictureItems } from './picture/items'
+import { copyPage, readFilm, stampPages } from './film'
 import { checkTheUnchecked, RECHECK_KIND } from './recheck'
 import { readQuality, saveQuality } from './store'
 
@@ -88,6 +90,39 @@ it('judges the page as it was when the render started', async () => {
   const copy = await copyPage(dir, undefined)
   await writeFile(join(dir, 'index.html'), 'edited later')
   expect(await readFile(join(copy, 'index.html'), 'utf8')).toBe('as rendered')
+})
+
+it('reads a page copy only for the version that was made from it', async () => {
+  const source = ['work/video/film/index.html']
+  const dir = join(t.sessionDir, 'work', 'video', 'film')
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'index.html'), '<div data-composition-id="a" data-duration="5">')
+  await copyPage(dir, undefined)
+  await stampPages(t.sessionDir, source, ref('v2'))
+  const output = (await t.outputs.get(t.session.id, outputId))!
+  const pagesOf = async (id: string, stage: 'draft' | 'final') => {
+    const version = { ...output.versions.find((v) => v.id === id)!, source, stage }
+    const film = await readFilm({ sessionDir: t.sessionDir, output, version, video: '/x.mp4' })
+    return film.pages.map((p) => p.dir)
+  }
+  expect(await pagesOf('v2', 'final')).toEqual([join(dir, 'renders', 'final-page')])
+  expect(await pagesOf('v1', 'final')).toEqual([])
+  expect(await pagesOf('v1', 'draft')).toEqual([dir])
+})
+
+it('lets a planned pause cover a blank only where they overlap', () => {
+  const pause = (at: number, until: number) => ({
+    ...{ seconds: 20, estimated: false, scenes: [], parts: [] },
+    events: [{ id: 'p', scene: 's', kind: 'pause' as const, at, until }],
+  })
+  const picture = {
+    ...{ seconds: 20, glitches: [], flashes: [], still: [], stillShare: 0 },
+    blank: [{ from: 10, to: 11.5 }],
+  }
+  const blank = (at: number, until: number) =>
+    pictureItems(picture as unknown as Picture, pause(at, until)).find((i) => i.check === 'blank')
+  expect(blank(12, 14)?.status).toBe('failed')
+  expect(blank(10, 12)?.status).toBe('passed')
 })
 
 it('saves a reported problem in the words of the user', async () => {

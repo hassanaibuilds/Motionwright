@@ -79,5 +79,8 @@ export async function pageItems(
       rhythm(moments, o.empty),
     ]
   })
+  // The letters are read on the same pass: without it, "fonts" is only half checked.
+  const lost = screen.find((i) => i.status === 'not-measured')
+  if (lost) code.push(item('fonts', 'not-measured', lost.message))
   return [...merge(code), ...screen]
 }

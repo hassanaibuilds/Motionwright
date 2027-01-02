@@ -3,12 +3,12 @@ import type { Quality } from '@shared/quality'
 import type { JobResult, JobRunContext } from '../tools/types'
 import type { CreativeHost } from '../verify/host'
 import { hyperframesTools } from '../verify/modules'
-import { readFilm } from './film'
+import { readFilm, stampPages } from './film'
 import { judge } from './gate'
 import { item } from './item'
 import { report } from './report'
 import { MAX_FAILED_FINALS, SHOW_USER, noteFailedFinal } from './rounds'
-import { saveQuality } from './store'
+import { readQuality, saveQuality } from './store'
 import type { VersionRef } from './store'
 
 type Ctx = Pick<JobRunContext, 'sessionDir' | 'modulePath' | 'signal'> & {
@@ -77,7 +77,13 @@ export async function withGate(
   const lines: string[] = []
   let failed = false
   for (const h of done.handles) {
-    const q = await checkVersion(host, ctx, { sessionId, ...h })
+    const ref = { sessionId, ...h }
+    const made = (await ctx.outputs.get(sessionId, h.outputId))?.versions.find(
+      (v) => v.id === h.versionId,
+    )
+    const known = await readQuality(ctx.outputs, ref)
+    if (!known) await stampPages(ctx.sessionDir, made?.source ?? [], h)
+    const q = known ?? (await checkVersion(host, ctx, ref))
     failed ||= q.result === 'not-passed'
     lines.push(report(q, done.handles.length > 1))
   }

@@ -7,6 +7,7 @@ import type { FakeToolContext } from '../../../verify/testing/fake-context'
 import { fakeHost } from '../../../verify/testing/fake-host'
 import type { ProcessCall } from '../../../verify/testing/fake-host'
 import { runTool } from '../../../verify/testing/run-tool'
+import { noteFailedFinal, roundKey } from '../../../quality/rounds'
 import { JobPaused } from '../../job-paused'
 import { createVideoPack } from '.'
 import { createVideoBatchRunner } from './batch-runner'
@@ -200,5 +201,27 @@ describe('video.batch runner', () => {
     ac.abort()
     await expect(run(t, undefined, {}, ac.signal)).rejects.toThrow(/cancelled/)
     expect(existsSync(join(root, 'batch', '001', 'renders'))).toBe(false)
+  })
+})
+
+describe('a batch of finals', () => {
+  it('is refused after two that did not pass', async () => {
+    const { t } = await withTemplate()
+    const pack = createVideoPack(fakeHost())
+    const input = { name: 'ads', title: 'Ads', rows: [{ city: 'Oslo' }], stage: 'final' }
+    await noteFailedFinal(t.sessionDir, roundKey('ads'))
+    expect(await runTool(pack, 'video_batch', input, t)).toMatchObject({ status: 'queued' })
+    await noteFailedFinal(t.sessionDir, roundKey('ads'))
+    expect(await runTool(pack, 'video_batch', input, t)).toMatchObject({ status: 'error' })
+  })
+  it('does not add the same versions again when the job runs again after a restart', async () => {
+    const { t } = await withTemplate()
+    const p = payload(t)
+    const ctx = fakeRunContext(t, { kind: 'video.batch', lane: 'render', payload: p })
+    const runner = createVideoBatchRunner(fakeHost(rendering()))
+    const first = await runner.run(runner.payload.parse(p), ctx)
+    const again = await runner.run(runner.payload.parse(p), ctx)
+    expect(again.handles).toEqual(first.handles)
+    expect(ctx.outputs.all[0]!.versions).toHaveLength(3)
   })
 })

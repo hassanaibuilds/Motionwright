@@ -9,6 +9,8 @@ import { isJoined } from '../verify/version-times'
 /** Inside `renders/`, which the agent cannot edit: the page exactly as it was rendered. */
 const COPY = join('renders', 'final-page')
 const TIMES = 'times.json'
+/** Which versions were made from a copy, so a newer copy is never read for an older film. */
+const MADE = 'versions.json'
 const LEAVE_OUT = new Set(['renders', 'segments', 'batch', '.hyperframes', '.git'])
 
 const Saved = z.custom<Times>((v) => typeof v === 'object' && v !== null && 'scenes' in v)
@@ -19,7 +21,8 @@ export async function copyPage(dir: string, times: Times | undefined): Promise<s
   await rm(copy, { recursive: true, force: true })
   await mkdir(copy, { recursive: true })
   for (const name of await readdir(dir))
-    if (!LEAVE_OUT.has(name)) await cp(join(dir, name), join(copy, name), { recursive: true })
+    if (!LEAVE_OUT.has(name))
+      await cp(join(dir, name), join(copy, name), { recursive: true, verbatimSymlinks: true })
   await saveTimes(dir, times)
   return copy
 }
@@ -35,6 +38,27 @@ export async function saveTimes(dir: string, times: Times | undefined): Promise<
 const readTimesCopy = async (dir: string): Promise<Times | undefined> => {
   const text = await readFile(join(dir, COPY, TIMES), 'utf8').catch(() => undefined)
   return text ? Saved.parse(JSON.parse(text)) : undefined
+}
+
+type Ids = { outputId: string; versionId: string }
+const madeFrom = async (copy: string): Promise<string[]> => {
+  const text = await readFile(join(copy, MADE), 'utf8').catch(() => '[]')
+  return z.array(z.string()).parse(JSON.parse(text))
+}
+const nameOf = (v: Ids): string => `${v.outputId}/${v.versionId}`
+
+/** Notes on the page copies of a new final that this version was made from them. */
+export async function stampPages(
+  sessionDir: string,
+  source: readonly string[],
+  version: Ids,
+): Promise<void> {
+  for (const s of source.filter((x) => x.endsWith('index.html'))) {
+    const copy = join(sessionDir, dirname(s), COPY)
+    if (!existsSync(join(copy, 'index.html'))) continue
+    const made = await madeFrom(copy)
+    await writeFile(join(copy, MADE), JSON.stringify([...new Set([...made, nameOf(version)])]))
+  }
 }
 
 export type Page = { dir: string; seconds: number; offset: number }
@@ -77,7 +101,11 @@ export async function readFilm(o: {
     .map((s) => join(o.sessionDir, dirname(s)))
   for (const dir of dirs) {
     const copy = join(dir, COPY)
-    const page = existsSync(join(copy, 'index.html')) ? copy : dir
+    const final = o.version.stage === 'final'
+    const made = { outputId: o.output.id, versionId: o.version.id }
+    // The page of an older final is gone once a newer one was made: then there is no page to read.
+    if (final && !(await madeFrom(copy)).includes(nameOf(made))) continue
+    const page = final ? copy : dir
     const html = await readFile(join(page, 'index.html'), 'utf8').catch(() => undefined)
     if (html === undefined) continue
     const meta = await readFile(join(page, 'composition.json'), 'utf8').catch(() => '')
@@ -88,7 +116,7 @@ export async function readFilm(o: {
   }
   const first = dirs[0]
   const timesDir = first && (joined ? dirname(dirname(first)) : first)
-  const times = timesDir ? await readTimesCopy(timesDir) : undefined
+  const times = timesDir && pages.length ? await readTimesCopy(timesDir) : undefined
   wantsSound ||= times?.events.some((e) => e.kind === 'sound') ?? false
   const facts = await readFile(join(o.sessionDir, 'work', 'FACTS.md'), 'utf8').catch(
     () => undefined,

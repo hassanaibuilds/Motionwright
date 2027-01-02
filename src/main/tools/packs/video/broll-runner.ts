@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { withGate } from '../../../quality/after-render'
+import { brollRound } from '../../../quality/rounds'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
 import type { CreativeHost } from '../../../verify/host'
@@ -99,9 +100,10 @@ export const createVideoBrollRunner = (host: CreativeHost): JobRunner =>
             meta,
           })
       const note = warnings.length ? `\nNotes: ${warnings.join(' ')}` : ''
-      return withGate(host, ctx, p.sessionId, {
+      const made = {
         summary: `Added ${String(placements.length)} graphics to "${p.title}" (${output.current}), ${String(Math.round(footage.seconds))} s, original sound kept.${note}`,
         handles: [{ outputId: output.id, versionId: output.current }],
-      })
+      }
+      return withGate(host, ctx, p.sessionId, made, brollRound(p.title))
     },
   })

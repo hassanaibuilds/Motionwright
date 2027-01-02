@@ -1,3 +1,4 @@
+import { brollRound, finalRefused, SHOW_USER } from '../../../quality/rounds'
 import { defineTool } from '../../types'
 import type { ToolDefinition } from '../../types'
 import { VideoBrollInput, VideoTranscribeInput } from './broll-inputs'
@@ -55,6 +56,8 @@ export const videoBrollTool: ToolDefinition = defineTool({
         fix: 'source is the uploaded video; overlay is the video output of the rendered graphics (video_render_final).',
       }
     }
+    const refused = await finalRefused(ctx.sessionDir, brollRound(input.title))
+    if (refused) return { status: 'error', error: refused, fix: SHOW_USER }
     const label = `Adding b-roll to ${input.title}`
     const { jobId, position } = await ctx.enqueue({
       sessionId: ctx.session.id,

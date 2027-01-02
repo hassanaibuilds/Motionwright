@@ -15,7 +15,8 @@ const planned = (s: Stretch, times: Times | undefined): boolean =>
   times?.events.some(
     (e) =>
       e.kind === 'pause' &&
-      Math.min(s.to, e.until ?? e.at) - Math.max(s.from, e.at) > long(s) - STILL_LOOK,
+      Math.min(s.to, e.until ?? e.at) - Math.max(s.from, e.at) >
+        Math.max(long(s) / 2, long(s) - STILL_LOOK),
   ) ?? false
 
 /** What the finished picture says, as result lines. */

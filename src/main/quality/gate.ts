@@ -21,6 +21,7 @@ export type GateDeps = {
   now: () => Date
 }
 
+const READ_MS = 30_000
 /** A check that takes longer is "not measured"; long films get more time. */
 const allowed = (seconds: number): number => Math.round(120_000 + seconds * 1500)
 
@@ -42,12 +43,16 @@ export const judge = (
   alone(async () => {
     const { host, tools, signal } = d
     const at = { video: film.video, signal }
-    const format = await readFormat(host, { ...at, ffprobe: tools.ffprobe }).catch((e: unknown) =>
-      e instanceof Error ? e : new Error(String(e)),
-    )
+    const soon = AbortSignal.timeout(READ_MS)
+    const format = await readFormat(host, {
+      ...{ video: film.video, ffprobe: tools.ffprobe },
+      signal: AbortSignal.any([signal, soon]),
+    }).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))))
+    signal.throwIfAborted()
     const broken = format instanceof Error
     const seconds = broken ? (film.version.seconds ?? 60) : format.seconds
     const ms = allowed(seconds)
+    const seeThrough = !/\.mp4$/i.test(film.video)
     let empty: boolean | undefined
     step('Checking the picture')
     const seen = await guarded(
@@ -58,7 +63,8 @@ export const judge = (
         if (broken) throw format
         const p = await readPicture(host, { ...at, ...format, ffmpeg: tools.ffmpeg, signal: s })
         empty = opensEmpty(p)
-        return pictureItems(p, film.times)
+        // A transparent film is laid over another one, so empty and still stretches are normal.
+        return pictureItems(p, film.times).filter((i) => !seeThrough || i.check === 'flashes')
       },
     )
     step('Checking the sound')
@@ -73,7 +79,9 @@ export const judge = (
     const read = await pageItems(d, film, { canvas: want.target?.canvas, empty, ms })
     const items = [
       broken
-        ? item('format', 'failed', format.message)
+        ? soon.aborted
+          ? item('format', 'not-measured', 'It took too long.')
+          : item('format', 'failed', format.message)
         : formatItem(format, { ...want, seconds: film.version.seconds }),
       ...seen,
       ...heard,

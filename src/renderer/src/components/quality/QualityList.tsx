@@ -15,7 +15,8 @@ type Props = {
   onJump: (seconds: number) => void
 }
 
-const NEVER = 'This version was not checked. Only final videos are.'
+const NEVER =
+  'There is no result for this version. Only final videos are checked, right after they are made.'
 
 function Reason({ item, onJump }: { item: QualityItem; onJump: Props['onJump'] }): ReactNode {
   return (

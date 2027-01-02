@@ -11,6 +11,9 @@ export const roundsFile = (sessionDir: string): string => join(sessionDir, 'veri
 export const roundKey = (name: string, segment?: number): string =>
   segment === undefined ? name : `${name}/${String(segment)}`
 
+/** Graphics over footage have no work name of their own. */
+export const brollRound = (title: string): string => `broll: ${title}`
+
 async function load(sessionDir: string): Promise<z.infer<typeof Rounds>> {
   const text = await readFile(roundsFile(sessionDir), 'utf8').catch(() => '{}')
   try {
