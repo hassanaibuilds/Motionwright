@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { startGuarded } from './guard'
 import { createLockKit, runInKit, nap, running } from './lock-kit'
 import type { LockKit, RunOptions } from './lock-kit'
 import { listProcesses } from './processes'
+import * as processes from './processes'
 
 describe.runIf(process.platform === 'darwin')('running a command in the lock', () => {
   let kit: LockKit
@@ -63,6 +64,18 @@ describe.runIf(process.platform === 'darwin')('running a command in the lock', (
     guarded.child.stdin?.end() // what a crash does
     await guarded.closed
     expect(running(nap(51))).toBe(0)
+  })
+
+  it('is not sure when the clean-up itself fails', async () => {
+    const list = vi.spyOn(processes, 'listProcesses')
+    const stop = new AbortController()
+    const going = run('sleep 5', { signal: stop.signal, limits: { checkEveryMs: 100 } })
+    await vi.waitFor(() => expect(list).toHaveBeenCalledOnce())
+    await list.mock.results[0]?.value
+    list.mockRejectedValue(new Error('ps failed'))
+    stop.abort()
+    expect(await going).toMatchObject({ stopped: 'lost', leftover: true })
+    list.mockRestore()
   })
 
   it('leaves every other program alone', async () => {

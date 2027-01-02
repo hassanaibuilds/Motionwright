@@ -82,7 +82,7 @@ export async function runLocked(cmd: LockedCommand): Promise<LockedResult> {
     ])
     done.abort()
     await watching // the helper takes one question at a time
-    const clean = await watch.sweep()
+    const clean = await watch.sweep().catch(() => false) // could not look: not sure either
     guarded.end()
     await Promise.race([guarded.closed, sleep(CLOSE_MS)])
     const sure = clean
