@@ -16,6 +16,7 @@ export const EXPECTED_TOOLS = {
     'video_batch',
     'video_excuse',
     'video_report_problem',
+    'video_skip_review',
   ],
   'image-design': ['image_write', 'image_export', 'image_verify'],
   logo: ['logo_create', 'logo_refine', 'logo_export', 'logo_verify'],

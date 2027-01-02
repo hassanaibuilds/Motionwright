@@ -41,6 +41,35 @@ export const videoExcuse = ToolManifest.parse({
   ],
 })
 
+export const SkipReviewInput = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .describe("The video's work folder name (or the b-roll title)."),
+  outputId: z
+    .uuid()
+    .optional()
+    .describe('Only for a final that is already waiting for its review.'),
+  versionId: VersionId.optional(),
+  quote: Words,
+})
+export const videoSkipReview = ToolManifest.parse({
+  ...base,
+  name: 'video_skip_review',
+  label: 'Leaving out the review',
+  summary:
+    'Leave out the review by the second agent for one video, because the user asked for that.',
+  description:
+    'Every final video is reviewed by a second agent. When the user does not want that for a video, call this before the final render, with their exact words as `quote`; the app checks them. The video is then marked "Not reviewed", never "Passed". Give outputId and versionId for a video that is waiting for its review.',
+  keywords: ['skip', 'no review', 'without review', 'reviewer', 'second agent', 'save usage'],
+  examples: [
+    'skip the review for this video, I just need it quickly',
+    'do not use the second agent on this one',
+  ],
+})
+
 export const ProblemInput = z.object({
   outputId: z.uuid(),
   versionId: VersionId.optional().describe('Left out = the current version.'),

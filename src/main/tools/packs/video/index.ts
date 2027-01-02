@@ -10,7 +10,7 @@ import { createVideoTranscribeRunner } from './broll-transcribe'
 import type { Transcriber } from '../audio/ports'
 import { createVideoJoinRunner } from './join-runner'
 import { createRecheckRunner } from '../../../quality/recheck'
-import { videoExcuseTool, videoReportProblemTool } from './quality-tools'
+import { videoExcuseTool, videoReportProblemTool, videoSkipReviewTool } from './quality-tools'
 import type { UserTexts } from './quality-tools'
 import { videoJoinTool } from './join-tool'
 import { videoLookTool } from './look'
@@ -45,6 +45,7 @@ export const createVideoPack = (
     videoBatchTool,
     videoExcuseTool(userTexts),
     videoReportProblemTool(userTexts),
+    videoSkipReviewTool(userTexts),
   ],
   runners: [
     createVideoRenderRunner(host),

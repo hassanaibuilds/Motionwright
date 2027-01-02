@@ -15,7 +15,7 @@ Facts, not an order to follow
 - video_write puts the page in one work folder (a name like launch-video). Edits: change only the files that change.
 - video_render_draft and video_render_final start a job: end your turn, you resume when it finishes. Final only after the user approved the draft, with the same outputId.
 - video_look shows frames: of the page before any render, or of a rendered video. Use it early and often; it is much cheaper than a render.
-- video_verify checks a render. Fix every error before the final. The final is checked by itself.
+- video_verify checks a render. Fix every error before the final. The final is checked by itself, then reviewed by a second agent (about 30,000 tokens of the user's plan). Before a batch of finals or a film over 90 s, say how many reviews it takes: one per video, one more when something must be fixed.
 - motion_recipes_find has patterns for special effects and chart types. Optional: the idea comes first.
 
 TIMELINE.json (in the video's folder, film seconds; the app works the times out before every render)

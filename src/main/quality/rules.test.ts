@@ -12,6 +12,7 @@ import type { Picture } from './picture/analyse'
 import { pictureItems } from './picture/items'
 import { copyPage, readFilm, stampPages } from './film'
 import { checkTheUnchecked, RECHECK_KIND } from './recheck'
+import { saveReview } from '../review/store'
 import { readQuality, saveQuality } from './store'
 
 const SAID = 'Keep the headline at the top left in every scene, I like it there.'
@@ -71,6 +72,7 @@ describe('an accepted finding', () => {
 describe('a restart in the middle of the gate', () => {
   it('queues the check for every final without a result, and only those', async () => {
     await saveQuality(t.outputs, ref('v1'), result('v1'))
+    await saveReview(t.outputs, ref('v1'), { status: 'none', why: 'No reviewer.' })
     const queued: JobSpec[] = []
     const n = await checkTheUnchecked(t.outputs, async (s) => queued.push(s))
     expect(n).toBe(1)
@@ -78,6 +80,7 @@ describe('a restart in the middle of the gate', () => {
   })
   it('checks again when the saved result cannot be read', async () => {
     await saveQuality(t.outputs, ref('v1'), result('v1'))
+    await saveReview(t.outputs, ref('v1'), { status: 'none', why: 'No reviewer.' })
     await writeFile(t.outputs.absolutePath(t.session.id, outputId, 'v2/quality.json'), '{"re')
     expect(await checkTheUnchecked(t.outputs, async () => undefined)).toBe(1)
   })

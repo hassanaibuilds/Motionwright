@@ -1,14 +1,12 @@
 import { VIDEO_TARGETS, VideoTargetId } from '@shared/design-targets'
 import type { Quality } from '@shared/quality'
-import type { JobResult, JobRunContext } from '../tools/types'
+import type { JobRunContext } from '../tools/types'
 import type { CreativeHost } from '../verify/host'
 import { hyperframesTools } from '../verify/modules'
-import { readFilm, stampPages } from './film'
+import { readFilm } from './film'
 import { judge } from './gate'
 import { item } from './item'
-import { report } from './report'
-import { MAX_FAILED_FINALS, SHOW_USER, noteFailedFinal } from './rounds'
-import { readQuality, saveQuality } from './store'
+import { saveQuality } from './store'
 import type { VersionRef } from './store'
 
 type Ctx = Pick<JobRunContext, 'sessionDir' | 'modulePath' | 'signal'> & {
@@ -60,38 +58,4 @@ export async function checkVersion(
   const quality = await judgeVersion(host, ctx, ref, true)
   // A result that cannot be saved is made again at the next start; the video itself is fine.
   return saveQuality(ctx.outputs, ref, quality).catch(() => quality)
-}
-
-/**
- * Every final video goes through the gate before its job ends, so the agent cannot skip it (ADR 0035). The
- * result joins the job's summary.
- */
-export async function withGate(
-  host: CreativeHost,
-  ctx: JobRunContext,
-  sessionId: string,
-  done: JobResult,
-  /** The video's key in `rounds.ts`; none for graphics over footage. */
-  round?: string,
-): Promise<JobResult> {
-  const lines: string[] = []
-  let failed = false
-  for (const h of done.handles) {
-    const ref = { sessionId, ...h }
-    const made = (await ctx.outputs.get(sessionId, h.outputId))?.versions.find(
-      (v) => v.id === h.versionId,
-    )
-    const known = await readQuality(ctx.outputs, ref)
-    if (!known) await stampPages(ctx.sessionDir, made?.source ?? [], h)
-    const q = known ?? (await checkVersion(host, ctx, ref))
-    failed ||= q.result === 'not-passed'
-    lines.push(report(q, done.handles.length > 1))
-  }
-  if (failed) {
-    const n = round ? await noteFailedFinal(ctx.sessionDir, round) : MAX_FAILED_FINALS
-    lines.unshift(
-      n < MAX_FAILED_FINALS ? 'Fix what failed and render the final once more.' : SHOW_USER,
-    )
-  }
-  return { ...done, summary: [done.summary, ...lines].join('\n').slice(0, 2000) }
 }

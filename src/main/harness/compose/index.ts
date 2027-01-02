@@ -3,7 +3,7 @@ import { startRecoveryTurns } from '../../boot/recovery'
 import { wipeLegacyData } from '../../boot/legacy-wipe'
 import type { AutoResume } from '../turn/auto-resume'
 import { composeAppControl } from './app-control'
-import { checkTheUnchecked } from '../../quality/recheck'
+import { keepReviewing } from '../../review/waiting'
 import type { Pauser } from '../turn/pauser'
 import { composeAssets } from './assets'
 import type { Assets } from './assets'
@@ -97,6 +97,7 @@ export async function createHarness(deps: HarnessDeps) {
   appControl.bind(set.handlers)
 
   let autoResume: AutoResume | undefined
+  let stopReviews: (() => void) | undefined
   let stopBusy: (() => void) | undefined
   return {
     handlers: set.handlers,
@@ -124,9 +125,7 @@ export async function createHarness(deps: HarnessDeps) {
       stopBusy = busy.start(queue, runner)
       autoResume = await startResume(bootedAt)
       await autoRetry.rearm()
-      await checkTheUnchecked(assets.outputFiles, queue.enqueue).catch((e: unknown) =>
-        deps.log('quality re-check failed', e),
-      )
+      stopReviews = await keepReviewing(assets.outputFiles, queue.enqueue, deps.log)
       await startRecoveryTurns(
         { sessions: core.store, jobs: queue, chat: core.chat, runner, settings: deps.settings },
         resetIds,
@@ -137,6 +136,7 @@ export async function createHarness(deps: HarnessDeps) {
     stop: async (): Promise<void> => {
       autoResume?.stop()
       autoRetry.stop()
+      stopReviews?.()
       stopBusy?.()
       await stopTerminal()
       await dictation?.stop()

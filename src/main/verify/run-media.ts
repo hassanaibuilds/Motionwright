@@ -10,7 +10,7 @@ import { checkSvg } from './checks/svg'
 import { checkTiming } from './checks/timing'
 import { judgeVersion } from '../quality/after-render'
 import { report } from '../quality/report'
-import { readQuality } from '../quality/store'
+import { readResult } from '../review/store'
 import { LOGO_PREVIEW_SIZES, contactSheetPath, makeContactSheet } from './contact-sheet'
 import type { CreativeHost } from './host'
 import { hyperframesTools, requireModule } from './modules'
@@ -58,7 +58,7 @@ export async function verifyVideo(
     ...(kit ? checkBrand(await brandSources(p.sources, dir), kit) : []),
   ]
   const quality =
-    (await readQuality(ctx.outputs, ref)) ??
+    (await readResult(ctx.outputs, ref)) ??
     (await judgeVersion(host, ctx, ref, p.version.stage === 'final'))
   const sheet = contactSheetPath(ctx.sessionDir, p.output.id, p.version.id)
   const look = {

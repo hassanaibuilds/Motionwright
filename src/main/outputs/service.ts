@@ -1,7 +1,7 @@
 import type { GalleryFilter, GalleryItem, OutputDetail } from '@shared/assets/gallery'
 import type { Output, OutputRef, VersionId } from '@shared/outputs'
 import type { Quality } from '@shared/quality'
-import { readQuality } from '../quality/store'
+import { readResult } from '../review/store'
 import type { TrashStore } from '../assets/trash/store'
 import { BUSY, cardOf, checkTitle, detailOf } from './cards'
 import type { Thumbnailer } from './cards'
@@ -101,7 +101,7 @@ export function createOutputService(deps: OutputServiceDeps): OutputService {
       const o = await store.get(ref.sessionId, ref.outputId)
       return o ? detailOf(store, o) : null
     },
-    quality: async (ref, versionId) => (await readQuality(store, { ...ref, versionId })) ?? null,
+    quality: async (ref, versionId) => (await readResult(store, { ...ref, versionId })) ?? null,
     rename: async (ref, title) => {
       const o = await store.rename(ref.sessionId, ref.outputId, checkTitle(title))
       deps.changed(ref.sessionId)

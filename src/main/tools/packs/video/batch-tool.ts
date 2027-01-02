@@ -90,7 +90,7 @@ export const videoBatchTool: ToolDefinition = defineTool({
     })
     return {
       status: 'queued',
-      summary: `${label} is queued (position ${String(position)}). You will get the result when it is done.`,
+      summary: `${label} is queued (position ${String(position)}). You will get the result when it is done.${input.stage === 'final' ? ` It takes up to ${String(rows.length)} reviews by the second agent; tell the user.` : ''}`,
       jobId,
       position,
     }

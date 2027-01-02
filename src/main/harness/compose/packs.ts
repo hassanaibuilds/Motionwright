@@ -14,6 +14,7 @@ import { createResearchPack } from '../../tools/packs/research'
 import { createLiveResearch } from '../../tools/packs/research/live'
 import { createStudioPack } from '../../tools/packs/studio'
 import type { OpenCard } from '../../tools/packs/studio/deps'
+import { createClaudeReviewer } from '../../review/claude-reviewer'
 import { createVideoPack } from '../../tools/packs/video'
 import { childEnv } from '../../claude/probe'
 import type { ChatLog } from '../ports'
@@ -47,11 +48,16 @@ export function composePacks(
   /** Absent where the terminal does not exist (spec 067). */
   terminal?: PackDefinition,
 ): PackDefinition[] {
-  const { host } = deps
   const userTexts = async (sessionId: string): Promise<string[]> => {
     const { blocks } = await core.chat.read(sessionId)
     return blocks.flatMap((b) => (b.type === 'text' && b.role === 'user' ? [b.text] : []))
   }
+  const claudePath = async (): Promise<string | undefined> => {
+    const status = await deps.engineSetup.getStatus()
+    return status.state === 'ready' ? status.path : undefined
+  }
+  const reviewer = createClaudeReviewer({ claudePath, env: () => childEnv() })
+  const host = { ...deps.host, review: deps.host.review ?? { reviewer, userTexts } }
   const studio = createStudioPack({
     openCard: openCardOf(core.chat),
     chatLines: async (id) => (await core.chat.read(id)).blocks.flatMap(blockLines),
@@ -71,10 +77,7 @@ export function composePacks(
         liveAudio.runners,
       )
   const liveResearch = createLiveResearch({
-    claudePath: async () => {
-      const status = await deps.engineSetup.getStatus()
-      return status.state === 'ready' ? status.path : undefined
-    },
+    claudePath,
     env: () => childEnv(),
     appVersion: deps.appVersion,
   })

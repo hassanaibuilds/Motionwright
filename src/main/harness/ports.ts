@@ -28,6 +28,8 @@ export type OutputStore = {
   list: (sessionId?: string) => Promise<Output[]>
   /** Makes `to` current; newer versions go to the trash. */
   rollback: (sessionId: string, outputId: string, to: VersionId) => Promise<Output>
+  /** Shows `to` as the current version and keeps every other one. */
+  makeCurrent: (sessionId: string, outputId: string, to: VersionId) => Promise<Output>
   absolutePath: (sessionId: string, outputId: string, relative: string) => string
   /** Something next to a version changed (its quality result), so open views load it again. */
   touched?: (sessionId: string) => void

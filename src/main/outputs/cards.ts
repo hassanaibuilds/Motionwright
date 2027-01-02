@@ -4,7 +4,7 @@ import type { GalleryItem, OutputDetail, VersionView } from '@shared/assets/gall
 import { OUTPUT_TITLE_MAX } from '@shared/assets/gallery'
 import type { Output } from '@shared/outputs'
 import type { QualityResult } from '@shared/quality'
-import { readQuality } from '../quality/store'
+import { readResult } from '../review/store'
 import { exists, sizeOf } from '../assets/disk'
 import { previewFile, toGalleryItem } from './gallery'
 import type { OutputFiles } from './store'
@@ -48,7 +48,7 @@ const resultOfVersion = async (
   o: Output,
   versionId: string,
 ): Promise<QualityResult> =>
-  (await readQuality(store, { sessionId: o.sessionId, outputId: o.id, versionId }))?.result ??
+  (await readResult(store, { sessionId: o.sessionId, outputId: o.id, versionId }))?.result ??
   'not-checked'
 
 /** The detail view: every version newest first, with addresses and sizes. */

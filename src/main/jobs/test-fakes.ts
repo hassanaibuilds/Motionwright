@@ -17,6 +17,7 @@ export const noOutputs: OutputStore = {
   get: () => Promise.resolve(undefined),
   list: () => Promise.resolve([]),
   rollback: () => Promise.reject(new Error('outputs not used in this test')),
+  makeCurrent: () => Promise.reject(new Error('outputs not used in this test')),
   absolutePath: (s, o, r) => join('/tmp', s, o, r),
 }
 
