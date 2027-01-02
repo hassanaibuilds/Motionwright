@@ -5,7 +5,7 @@ import type { Run } from '../../../../claude/probe'
 import { checkHealth } from '../../../../modules/health'
 import { checkCloneRequest } from './check'
 import { CloneError } from './port'
-import type { CloneVoicePort } from './port'
+import type { CloneStatus, CloneVoicePort } from './port'
 import type { EnginePaths } from './engine-paths'
 import { runSidecar } from './chatterbox-run'
 
@@ -26,19 +26,24 @@ export function createChatterbox(deps: Deps): CloneVoicePort {
     const paths = await deps.engine()
     return paths && existsSync(paths.python) && existsSync(paths.weightsDir) ? paths : undefined
   }
+  // The check starts the whole engine: seconds every time, minutes the first time. A pass counts until the app
+  // closes; a failure is asked again, so a repair counts at once.
+  const checks = new Map<string, Promise<CloneStatus>>()
+  const check = async (python: string): Promise<CloneStatus> => {
+    const manifest = voiceEngine as ModuleManifest
+    const health = await checkHealth(manifest, { file: python, args: [] }, deps.run)
+    if (health.ok) return { installed: true, healthy: true }
+    checks.delete(python)
+    return { installed: true, healthy: false, reason: health.reason }
+  }
   return {
     name: 'chatterbox',
     status: async () => {
       const paths = await usable()
       if (!paths) return { installed: false }
-      const health = await checkHealth(
-        voiceEngine as ModuleManifest,
-        { file: paths.python, args: [] },
-        deps.run,
-      )
-      return health.ok
-        ? { installed: true, healthy: true }
-        : { installed: true, healthy: false, reason: health.reason }
+      const known = checks.get(paths.python) ?? check(paths.python)
+      checks.set(paths.python, known)
+      return known
     },
     speak: async (r) => {
       await checkCloneRequest(r)

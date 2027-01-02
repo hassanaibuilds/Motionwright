@@ -47,7 +47,7 @@ export type OwnVoiceInfo = { id: string; name: string; seconds: number }
 export type AudioToolDeps = {
   /** The user's own voices. */
   ownVoices: () => Promise<OwnVoiceInfo[]>
-  /** Why the voice engine cannot speak right now (not installed, not working), or undefined when it can. */
+  /** What to tell the user when the voice engine is not installed; must answer at once, without starting it. */
   engineBlocker: () => Promise<string | undefined>
   /** The voice of a brand kit, if it has one (W5 `BrandVoice`). */
   brandVoice: (brandKitId: string) => Promise<BrandVoice | undefined>

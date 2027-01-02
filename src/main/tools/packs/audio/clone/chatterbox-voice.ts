@@ -20,15 +20,28 @@ export type ChatterboxVoiceDeps = {
 
 const gigabytes = (bytes: number): string => `${(bytes / 1e9).toFixed(1)} GB`
 
-/** Why the engine cannot speak right now, in words for the agent and the user; undefined when it can. */
+export const ENGINE_MISSING = `The voice engine is not installed (${gigabytes(VOICE_ENGINE_SIZE_BYTES)}), so this voice cannot speak. Tell the user to install the voice engine on the Setup page, or to choose a narration recording.`
+
+/**
+ * Why the engine cannot speak right now, in words for the agent and the user; undefined when it can. May take
+ * minutes the first time (it starts the engine), so only the voiceover job asks it, never a tool call.
+ */
 export async function engineBlocker(port: CloneVoicePort): Promise<string | undefined> {
   const status = await port.status()
-  if (!status.installed)
-    return `The voice engine is not installed (${gigabytes(VOICE_ENGINE_SIZE_BYTES)}), so this voice cannot speak. Tell the user to install the voice engine on the Setup page, or to choose a narration recording.`
+  if (!status.installed) return ENGINE_MISSING
   return status.healthy
     ? undefined
     : `The voice engine is installed but not working (${status.reason}). Tell the user to repair it on the Setup page.`
 }
+
+/** Rejects as soon as the signal aborts; the work itself may still end by itself later. */
+const orCancelled = <T>(work: Promise<T>, signal?: AbortSignal): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const stop = (): void => reject(new Error('Cancelled.'))
+    if (signal?.aborted) return stop()
+    signal?.addEventListener('abort', stop, { once: true })
+    void work.then(resolve, reject).finally(() => signal?.removeEventListener('abort', stop))
+  })
 
 /** A seed that depends only on the words, so the same part is spoken the same way every time. */
 const seedOf = (text: string): number =>
@@ -47,7 +60,7 @@ export function createChatterboxVoice(deps: ChatterboxVoiceDeps): Voice {
       return `${voiceId}|${VOICE_ENGINE_VERSION}|${String(facts?.size ?? 0)}|${String(facts?.mtimeMs ?? 0)}`
     },
     speak: async (r) => {
-      const blocked = await engineBlocker(deps.port)
+      const blocked = await orCancelled(engineBlocker(deps.port), r.signal)
       if (blocked) throw new Error(blocked)
       const reference = await deps.reference(r.voiceId)
       if (!reference)

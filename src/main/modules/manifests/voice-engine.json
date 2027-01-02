@@ -1716,7 +1716,7 @@
   "health": {
     "args": ["-I", "-c", "from chatterbox.tts import ChatterboxTTS; print('voice-engine-ready')"],
     "expect": "^voice-engine-ready$",
-    "timeoutMs": 180000
+    "timeoutMs": 600000
   },
   "fallback": "No voiceover in a sample or own voice: use a narration recording or no voiceover"
 }

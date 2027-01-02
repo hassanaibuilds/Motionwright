@@ -78,6 +78,14 @@ describe('createChatterboxVoice', () => {
     await expect(make().speak(ask({ signal: controller.signal }))).rejects.toThrow('Cancelled.')
   })
 
+  it('stops at once when cancelled while the engine is still being checked', async () => {
+    const controller = new AbortController()
+    const slow: CloneVoicePort = { ...engine, status: () => new Promise(() => undefined) }
+    const speaking = make(slow).speak(ask({ signal: controller.signal }))
+    controller.abort()
+    await expect(speaking).rejects.toThrow('Cancelled.')
+  })
+
   it('fingerprints the voice with its id, the engine version and the reference file', async () => {
     await writeFile(join(dir, 'ref.wav'), 'a')
     const a = await make().fingerprint?.('pack-zephyr')

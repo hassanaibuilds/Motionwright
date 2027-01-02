@@ -1,8 +1,10 @@
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { planDelivery } from './delivery'
+import { enginePaths, VOICE_ENGINE_VERSION } from '../clone/engine-paths'
 import { createLiveAudio } from './index'
 import { createSynthMusic } from './synth-music'
 
@@ -25,6 +27,20 @@ describe('live audio ports (spec 052 Phase 2)', () => {
     const [a, b, c] = [await make('a.wav', 1), await make('b.wav', 1), await make('c.wav', 2)]
     expect(a.equals(b)).toBe(true)
     expect(a.equals(c)).toBe(false)
+  })
+
+  // Starting the engine reads thousands of files: over two minutes the first time (spec 058).
+  it('answers the tools without starting the engine', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mw-live-'))
+    const paths = enginePaths(join(root, 'tools', 'voice-engine', VOICE_ENGINE_VERSION))
+    if (!paths) return // no voice engine for this computer
+    const started = join(root, 'started')
+    await mkdir(dirname(paths.python), { recursive: true })
+    await mkdir(paths.weightsDir, { recursive: true })
+    await writeFile(paths.python, `#!/bin/sh\ntouch "${started}"\n`, { mode: 0o755 })
+    const live = createLiveAudio({ modulePath: async () => paths.python, root, dataDir: root })
+    expect(await live.tools.engineBlocker()).toBeUndefined()
+    expect(existsSync(started)).toBe(false)
   })
 
   it('without the speech modules there is no transcriber, and the voice says the engine is missing', async () => {

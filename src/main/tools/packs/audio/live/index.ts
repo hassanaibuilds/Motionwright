@@ -2,7 +2,8 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import speechScript from '../../../../audio/sidecar/speech.py?raw'
 import { createOwnStore, OWN_VOICES_DIR } from '../../../../voices/own-store'
-import { engineBlocker } from '../clone/chatterbox-voice'
+import { ENGINE_MISSING } from '../clone/chatterbox-voice'
+import { VOICE_ENGINE_ID } from '../clone/engine-paths'
 import type { AudioRunnerDeps, AudioToolDeps } from '../ports'
 import { createSynthMusic } from './synth-music'
 import { createWhisperTranscriber, execWithInput } from './sidecar'
@@ -48,7 +49,9 @@ export function createLiveAudio(o: LiveAudioOptions): {
     tools: {
       ownVoices: async () =>
         (await own.list()).map((v) => ({ id: v.id, name: v.name, seconds: v.seconds })),
-      engineBlocker: () => engineBlocker(port),
+      // Only "is it there": the full check starts the engine and belongs to the voiceover job.
+      engineBlocker: async () =>
+        (await o.modulePath(VOICE_ENGINE_ID)) === undefined ? ENGINE_MISSING : undefined,
     },
     runners: {
       voice: async () => voice,

@@ -47,7 +47,8 @@ async function setup(opts: { install?: boolean } = {}) {
   const reference = join(root, 'ref.wav')
   await writeFile(reference, encodeWav(new Float32Array(8000).fill(0.05), 8000))
   const outDir = await mkdtemp(join(root, 'out-'))
-  return { port: createChatterbox({ engine, script, run }), reference, outDir }
+  const deps = { engine, script, run }
+  return { port: createChatterbox(deps), deps, reference, outDir }
 }
 const shared = await setup()
 const posix = process.platform === 'win32' ? describe.skip : describe
@@ -89,6 +90,36 @@ posix('Chatterbox adapter with a stand-in engine', () => {
 
   it('reports status healthy when the health command answers', async () => {
     const { port } = await setup()
+    expect(await port.status()).toEqual({ installed: true, healthy: true })
+  })
+
+  it('starts the engine for its check once, also when asked twice at the same time', async () => {
+    const { deps } = await setup()
+    let checks = 0
+    const port = createChatterbox({
+      ...deps,
+      run: async () => {
+        checks += 1
+        return { ok: true, stdout: 'voice-engine-ready\n' }
+      },
+    })
+    await Promise.all([port.status(), port.status()])
+    expect(await port.status()).toEqual({ installed: true, healthy: true })
+    expect(checks).toBe(1)
+  })
+
+  it('checks again after a failed check, so a repair counts at once', async () => {
+    const { deps } = await setup()
+    let works = false
+    const port = createChatterbox({
+      ...deps,
+      run: async () =>
+        works
+          ? { ok: true, stdout: 'voice-engine-ready\n' }
+          : { ok: false, reason: 'exit', detail: 'exited with code 1' },
+    })
+    expect(await port.status()).toMatchObject({ healthy: false })
+    works = true
     expect(await port.status()).toEqual({ installed: true, healthy: true })
   })
 
