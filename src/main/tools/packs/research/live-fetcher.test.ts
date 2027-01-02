@@ -1,3 +1,4 @@
+import { resolveChecked } from './guard'
 import { describe, expect, it } from 'vitest'
 import { createPageFetcher } from './live-fetcher'
 import type { Resolver, Transport } from './live-fetcher'
@@ -106,4 +107,14 @@ describe('live page fetcher guard (spec 052, rules from spec 011)', () => {
     })
     expect((await fetcher.fetch('https://example.com/f.zip', signal())).ok).toBe(false)
   })
+})
+
+it('connects to the IPv4 address when a name has both, and still checks every address', async () => {
+  const at = (...address: string[]) =>
+    resolveChecked(new URL('https://a.example/'), async () =>
+      address.map((a) => ({ address: a, family: a.includes(':') ? 6 : 4 })),
+    )
+  expect(await at('2001:df2:e500::1', '93.184.216.34')).toMatchObject({ address: '93.184.216.34' })
+  expect(await at('2001:df2:e500::1')).toMatchObject({ address: '2001:df2:e500::1', family: 6 })
+  expect(await at('::1', '93.184.216.34')).toMatchObject({ ok: false })
 })

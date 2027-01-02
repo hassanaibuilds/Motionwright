@@ -286,7 +286,7 @@ Generated from `pnpm licenses list --prod --json` (packages installed on the gen
 | process | 0.11.10 | MIT | bundled npm dependency (transitive) |
 | proxy-addr | 2.0.8 | MIT | bundled npm dependency (transitive) |
 | pump | 3.0.4 | MIT | bundled npm dependency (transitive) |
-| puppeteer-core | 25.19.0 | Apache-2.0 | bundled npm dependency (transitive) |
+| puppeteer-core | 25.19.0 | Apache-2.0 | bundled npm dependency (direct) |
 | qs | 6.17.1 | BSD-3-Clause | bundled npm dependency (transitive) |
 | rampensau | 2.4.0 | MIT | bundled npm dependency (direct) |
 | range-parser | 1.3.0 | MIT | bundled npm dependency (transitive) |

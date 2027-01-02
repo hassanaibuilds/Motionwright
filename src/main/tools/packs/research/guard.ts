@@ -91,7 +91,8 @@ export async function resolveChecked(url: URL, resolve: Resolver): Promise<Resol
     } catch {
       return { ok: false, error: 'That address could not be found.' }
     }
-  const first = found[0]
+  // Many networks have no IPv6 although names have such an address; connecting to it would hang.
+  const first = found.find((f) => f.family === 4) ?? found[0]
   if (!first) return { ok: false, error: 'That address could not be found.' }
   if (found.some((f) => isBlockedAddress(f.address))) return { ok: false, error: PRIVATE }
   return { ok: true, address: first.address, family: isIP(first.address) === 6 ? 6 : 4 }

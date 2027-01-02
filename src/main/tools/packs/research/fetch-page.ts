@@ -2,9 +2,9 @@ import { z } from 'zod'
 import type { PageRecord } from '@shared/research'
 import { ToolManifest } from '@shared/tools/manifest'
 import { defineTool } from '../../types'
-import type { ToolContext } from '../../types'
 import type { ResearchDeps } from './ports'
-import { readPages, readSearches, researchLock, takeNotice, useTurnSlot, writePages } from './store'
+import { allowed, NOT_ALLOWED, norm } from './address'
+import { readPages, researchLock, takeNotice, useTurnSlot, writePages } from './store'
 import { MAX_PAGES_PER_TURN, OFF_MESSAGE, PAGE_MAX, sanitizeMarkdown, wrapPage } from './text'
 
 export const FetchPageInput = z.object({ url: z.string().trim().min(1).max(2000) })
@@ -29,28 +29,6 @@ export const fetchPageManifest = ToolManifest.parse({
   requires: [{ kind: 'setting', id: 'research' }],
 })
 
-const norm = (raw: string): string | undefined => {
-  try {
-    return new URL(raw.trim()).href
-  } catch {
-    return undefined
-  }
-}
-
-/** Addresses the user typed in this session's chat. */
-const urlsIn = (texts: string[]): string[] =>
-  texts.flatMap((t) =>
-    (t.match(/https?:\/\/[^\s<>"')\]]+/gi) ?? []).flatMap(
-      (u) => norm(u.replace(/[.,;:!?]+$/, '')) ?? [],
-    ),
-  )
-
-const allowed = async (deps: ResearchDeps, ctx: ToolContext, url: string): Promise<boolean> => {
-  if (urlsIn(await deps.userTexts(ctx.session.id)).includes(url)) return true
-  const searches = await readSearches(ctx.sessionDir)
-  return Object.values(searches).some((s) => s.results.some((r) => norm(r.url) === url))
-}
-
 export const createFetchPage = (deps: ResearchDeps) =>
   defineTool({
     manifest: fetchPageManifest,
@@ -58,12 +36,7 @@ export const createFetchPage = (deps: ResearchDeps) =>
     run: async ({ url: raw }, ctx) => {
       if (!(await deps.isEnabled())) return { status: 'error', error: OFF_MESSAGE }
       const url = norm(raw)
-      if (!url || !(await allowed(deps, ctx, url)))
-        return {
-          status: 'error',
-          error: 'That address is not one the user wrote or a search in this session returned.',
-          fix: 'Ask the user for the address, or search first.',
-        }
+      if (!url || !(await allowed(deps, ctx, url))) return NOT_ALLOWED
       const sid = ctx.session.id
       const gate = await researchLock.run(
         sid,

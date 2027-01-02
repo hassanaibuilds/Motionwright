@@ -59,6 +59,9 @@ importers:
       poline:
         specifier: 0.13.1
         version: 0.13.1
+      puppeteer-core:
+        specifier: 25.19.0
+        version: 25.19.0(yauzl@3.4.0)
       rampensau:
         specifier: 2.4.0
         version: 2.4.0
