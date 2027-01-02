@@ -57,7 +57,7 @@ Escapes (test 12), each tried for real on macOS
 Limits
 
 - [x] A command over its time, memory or process limit is stopped, and the agent is told which limit
-- [ ] A program left in the background, also one that detached itself, is gone when the command ends
+- [x] A program left in the background, also one that detached itself, is gone when the command ends
 - [x] Stopping the turn stops the command
 
 Fail closed
@@ -79,21 +79,17 @@ Fail closed
 - A command can read this Mac's name and serial number, but cannot send them anywhere itself.
 - Video encoding uses the processor; the hardware encoder is behind the lock. Final videos still go through the app's render tools.
 - Limits are checked about three times a second, so a short burst can go over.
-- If the app itself crashes, a helper ends the command. A program that detached in the last third of a second before the crash can be missed; it stays locked in.
-- A hostile program that detaches and replaces itself very fast is found by asking macOS about whole groups and the next program numbers. This held in every try, but it is a race, not a guarantee.
-- After a command, files nobody may read get normal access back, and folders nested too deeply to open are removed.
+- If the app itself crashes, the helper ends the command. A program that detached in the last third of a second before the crash can be missed; it stays locked in.
+- Ending a hostile program that replaces itself very fast is a race. It held in every try, but it is not a guarantee. When the app notices that something got away, the terminal stays off until the app starts again, and says so.
+- `dash` and `ksh` do not work in a command: the lock keeps them for its own guard.
+- After a command, files nobody may read get normal access back. A folder nested too deeply to open stays where it is; it is not in restore points, and the agent is told.
 
 ## Found while building
 
 - Claude Code gave up on any app tool after 60 seconds and moved it to the background after 120. Both limits are now raised (`mcp-config.ts`, `adapter.ts`), which also helps other slow app tools.
 - macOS says "yes, you may signal it" for anyone's program that has just ended. The clean-up once ended strangers' groups because of it; now a group is ended only when the group itself was confirmed (`watch.test.ts`).
 - An independent review tried to get out and found five ways (links through cloned folders, outliving the guard, blocking "Go back", moving protected folders in, shared memory) and, on recheck, a self-replacing program. These have tests (`review-escapes.test.ts`).
-
-## Open after the third review (must be fixed before this is done)
-
-- The tidy step before a restore point deletes folders with very long paths, also the user's own (`project/reachable.ts`).
-- The clean-up can, rarely, pick a group of programs that is not the command's (`terminal/watch.ts`).
-- A program started in its own session in another way can outlive the command. It stays locked in, but keeps running.
+- The third review found three more: the tidy step deleted folders with long paths (also the user's own), the clean-up could in rare cases pick a stranger's group, and a program could still outlive the command. Now the tidy step never deletes, and the stopping happens inside the lock, by a small helper that alone has that right. macOS checks every stop itself, so a stranger cannot be hit.
 
 ## Not checked
 
