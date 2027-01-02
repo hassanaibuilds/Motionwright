@@ -11,6 +11,16 @@ MIT License, Copyright (c) 2024 Digital Samba
 The phrase matching in src/main/timeline/phrases.ts is adapted from its
 cues.ts. The MIT licence text is printed further down in this file.
 
+motionmaxxing (https://github.com/Tejashmakwana/motionmaxxing)
+Apache License, Version 2.0.
+The slide-deck rules in src/main/quality/page/layout.ts are adapted from its
+scripts/lint.mjs.
+
+anidoodle (https://github.com/alexgreensh/anidoodle)
+Copyright 2026 Alex Greenshpun, Apache License, Version 2.0.
+The one-frame glitch check in src/main/quality/picture/ follows the idea of its
+popscan. No code was copied.
+
 youtube-agent-skill (https://github.com/Jakeschincariol/youtube-agent-skill)
 Copyright (c) 2026 Jake Schincariol, MIT licence.
 Hook shapes and rules were rewritten into the YouTube platform guide

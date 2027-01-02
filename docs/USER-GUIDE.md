@@ -75,6 +75,19 @@ The box at the bottom of a chat.
 - **Mic** starts voice dictation. See [Voice dictation](#voice-dictation).
 - While the agent works you also get **Stop** (end its turn) and **Send now** (interrupt it with your new message).
 
+## Is my video good to go?
+
+The app checks every final video by itself and puts the result on its card:
+
+- **Passed**: nothing broken was found. It does not say the video is good; that is for you to judge.
+- **Needs a look**: something may be wrong, or a check could not run.
+- **Not passed**: something is broken, for example a missing font, cut-off text or a blank part. The agent fixes it and renders once more.
+- **Not checked**: drafts and older videos.
+
+Open the video and then **Quality** to read the reasons. Press a time to jump to that moment. You can always play and export a video, also when it did not pass. If you see a problem the app missed, say so in the chat: it is written down so that it is not missed again.
+
+The app also sets the loudness of a final video to a normal level. The picture is not changed.
+
 ## While the agent works
 
 What you see in the chat:
