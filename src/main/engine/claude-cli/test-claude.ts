@@ -11,7 +11,7 @@ export const LIMITS = `echo '{"type":"rate_limit_event","rate_limit_info":{"unif
 export const RESULT_OK = `echo '{"type":"result","is_error":false,"result":"Hello","session_id":"sess-9","usage":{"input_tokens":7,"output_tokens":2}}'`
 /** Records argv (one per line), cwd, stdin and env into $LOG and copies the mcp config and system prompt. */
 export const RECORD = `for a in "$@"; do echo "$a" >> "$LOG/argv.txt"; done
-while [ $# -gt 0 ]; do case "$1" in --mcp-config) cp "$2" "$LOG/mcp.json"; echo "$2" > "$LOG/mcp-path.txt";; --append-system-prompt-file) cp "$2" "$LOG/system.md";; esac; shift; done
+while [ $# -gt 0 ]; do case "$1" in --mcp-config) cp "$2" "$LOG/mcp.json"; echo "$2" > "$LOG/mcp-path.txt";; --system-prompt-file) cp "$2" "$LOG/system.md";; esac; shift; done
 pwd > "$LOG/pwd.txt"; cat > "$LOG/stdin.txt"; env > "$LOG/env.txt"`
 
 export type ClaudeRig = {

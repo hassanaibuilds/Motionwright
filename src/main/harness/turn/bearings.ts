@@ -20,6 +20,8 @@ export type BearingsInput = {
   brandKit?: string
   /** Jobs in `state.waitingOn`, as far as the queue still knows them. */
   waitingJobs?: Pick<Job, 'id' | 'label' | 'status'>[]
+  /** The date, for schedules and facts; the app's rules are fixed text and hold none (spec 101). */
+  today?: string
   /** Memory index lines from `memoryIndexText` (already escaped and capped); undefined = no section. */
   memory?: string
 }
@@ -73,6 +75,7 @@ export const buildBearings = (input: BearingsInput): string => {
   const chars = direction.length + decisions.length
   const notices = [...(input.notices ?? []), ...(chars > RECORD_LONG ? [tooLong(chars)] : [])]
   return [
+    ...(input.today ? [`Today: ${input.today}`] : []),
     ...section('Project notices:', notices.map(escapeTags)),
     `DIRECTION.md:\n${escapeTags(direction.trim()) || '(empty)'}`,
     `DECISIONS.md:\n${escapeTags(decisions.trim()) || '(empty)'}`,

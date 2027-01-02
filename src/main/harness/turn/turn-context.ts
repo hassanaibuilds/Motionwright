@@ -9,7 +9,7 @@ import type { TurnDeps } from './types'
 
 type ContextDeps = Pick<
   TurnDeps,
-  'sessionDir' | 'catalog' | 'brandSummary' | 'jobs' | 'memoryIndex'
+  'sessionDir' | 'catalog' | 'brandSummary' | 'jobs' | 'memoryIndex' | 'now'
 >
 
 const knownJobs = async (deps: Pick<TurnDeps, 'jobs'>, ids: readonly string[]): Promise<Job[]> =>
@@ -51,6 +51,7 @@ export async function turnContext(
     brandKit,
     waitingJobs,
     memory,
+    today: new Date(deps.now()).toLocaleDateString('en-CA'),
   })
   return { systemPrompt, bearings }
 }

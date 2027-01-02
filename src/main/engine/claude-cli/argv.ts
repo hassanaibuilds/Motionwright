@@ -31,7 +31,8 @@ export const qualifiedToolName = (serverName: string, tool: string): string =>
  * the file tools of Claude Code, kept inside the working folder twice (permission rules and `--restricted`),
  * deny-by-default permissions, no user settings or slash commands, only our MCP server, and an
  * `--allowedTools` list naming each app tool as `mcp__<server>__<name>` (never a wildcard).
- * `--safe-mode` is not used because it also drops our MCP server (verified on CLI 2.1.337); CLAUDE.md
+ * Our rules replace the general prompt of Claude Code (spec 101): it was about 3,300 tokens in every call, for
+ * work on code. `--safe-mode` is not used because it also drops our MCP server (verified on CLI 2.1.337); CLAUDE.md
  * files are switched off through the env (adapter.ts).
  */
 export const buildArgv = (input: ArgvInput): string[] => [
@@ -61,6 +62,6 @@ export const buildArgv = (input: ArgvInput): string[] => [
   ].join(','),
   '--disallowedTools',
   [...DENIED_BUILTIN_TOOLS, ...DENIED_FILE_RULES].join(','),
-  '--append-system-prompt-file',
+  '--system-prompt-file',
   input.systemPromptPath,
 ]

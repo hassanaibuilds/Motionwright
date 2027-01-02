@@ -42,7 +42,7 @@ describe('claude-cli argv', () => {
     expect(a).toContain('--disable-slash-commands')
     expect(a).toContain('--strict-mcp-config')
     expect(after(a, '--mcp-config')).toBe('/tmp/t/mcp.json')
-    expect(after(a, '--append-system-prompt-file')).toBe('/tmp/t/system.md')
+    expect(after(a, '--system-prompt-file')).toBe('/tmp/t/system.md')
   })
 
   it('AC-2 never uses flags that skip permissions or drop the MCP server', () => {
