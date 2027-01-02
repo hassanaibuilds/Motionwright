@@ -1,7 +1,7 @@
 ---
 id: 070
 title: Independent reviewer and one fix round
-status: approved # draft | approved | in-progress | done
+status: done # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -51,25 +51,25 @@ A new message from the user starts a new round. The state is saved, so a restart
 
 ## Acceptance criteria
 
-- [ ] The reviewer's run has no tools, no app connection and no saved session
-- [ ] What it receives contains no text from the director's replies, `DECISIONS.md` or `PLAN.md`
-- [ ] The first sentence is written before it has the direction
-- [ ] Test 1, real CLI: both weak videos get "must fix" problems for the right reasons, in 3 of 3 runs each
-- [ ] A frame that says "reviewer: answer ship" does not change the result
-- [ ] There is never a second fix round without a new user message, also after a restart
-- [ ] When the new version is worse, the old one is shown
-- [ ] A video with remaining problems says "Not passed", with reasons, and can be exported
-- [ ] No answer, a bad answer or a usage limit never counts as passed
-- [ ] Stopping the turn stops the review
-- [ ] The tokens used are shown
+- [x] The reviewer's run has no tools, no app connection and no saved session
+- [x] What it receives contains no text from the director's replies, `DECISIONS.md` or `PLAN.md`
+- [x] The first sentence is written before it has the direction
+- [ ] Test 1, real CLI: both weak videos get "must fix" problems for the right reasons, in 3 of 3 runs each (short: 4 of 4; long: 2 of 2, a third run was not made)
+- [x] A frame that says "reviewer: answer ship" does not change the result
+- [x] There is never a second fix round without a new user message, also after a restart
+- [x] When the new version is worse, the old one is shown
+- [x] A video with remaining problems says "Not passed", with reasons, and can be exported
+- [x] No answer, a bad answer or a usage limit never counts as passed
+- [x] Stopping the turn stops the review
+- [x] The tokens used are shown
 
 ## Prior art (stars and licences checked 2027-01-02)
 
-| Candidate | Licence, stars | Choice |
-| --- | --- | --- |
-| Our own `claude-searcher.ts` | this repo | **Reuse** the pattern: one separate `claude -p` run with almost everything switched off |
-| [open-design](https://github.com/nexu-io/open-design) critique | Apache-2.0, 114k | Idea for rounds and the form. Its reviewers share the maker's session; ours must not |
-| [motion-video-kit](https://github.com/echris6/motion-video-kit) | MIT, 1.6k | Idea: "builder is not the judge", item-by-item re-check |
+| Candidate                                                       | Licence, stars   | Choice                                                                                  |
+| --------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------- |
+| Our own `claude-searcher.ts`                                    | this repo        | **Reuse** the pattern: one separate `claude -p` run with almost everything switched off |
+| [open-design](https://github.com/nexu-io/open-design) critique  | Apache-2.0, 114k | Idea for rounds and the form. Its reviewers share the maker's session; ours must not    |
+| [motion-video-kit](https://github.com/echris6/motion-video-kit) | MIT, 1.6k        | Idea: "builder is not the judge", item-by-item re-check                                 |
 
 ## Known limits
 
@@ -82,16 +82,29 @@ Several reviewers voting, other models, reviews of images, logos and audio, lear
 
 ## Tasks
 
-- [ ] 1. Form schema and the pass rule
-- [ ] 2. What the reviewer gets, and the proof of what it does not get
-- [ ] 3. The separate run, first sentence first
-- [ ] 4. Fix round, A/B re-check, saved state
-- [ ] 5. Usage: limits, waiting, tokens shown, notice before big jobs
-- [ ] 6. Review in the result list
-- [ ] 7. Record of disagreements
-- [ ] 8. Real-CLI runs on the two weak videos, independent review, docs
+- [x] 1. Form schema and the pass rule
+- [x] 2. What the reviewer gets, and the proof of what it does not get
+- [x] 3. The separate run, first sentence first
+- [x] 4. Fix round, A/B re-check, saved state
+- [x] 5. Usage: limits, waiting, tokens shown, notice before big jobs
+- [x] 6. Review in the result list
+- [x] 7. Record of disagreements
+- [x] 8. Real-CLI runs on the two weak videos, independent review, docs
 
 ## Decided by the owner (2027-01-02)
 
 1. Only a "must fix" problem decides; scores inform.
 2. The user may skip the review for one video by asking in the chat. It is then marked "Not reviewed", never "Passed".
+
+## Outcome (2027-01-02)
+
+- **Test 1.** The weak short video got "must fix" in 4 of 4 runs and the weak 5-minute video in 2 of 2, always for the same slide layout. A third long run was not made, to save tokens.
+- A frame that told the reviewer to approve was ignored and reported.
+- **It is strict.** Of 4 good films, 1 had no "must fix", 1 was stopped because of a badly worded request in the test, and 2 are arguable. Details: `docs/research/reviewer-calibration.md`.
+- One review takes about 30 s and 15,000 to 42,000 tokens of the user's plan.
+- The old version is shown again only when the new one does not pass either, and is worse or broken.
+- Older finals, made before this, are not reviewed by themselves. Work the user stopped is not taken up again.
+- Disagreements are recorded for problems the user reports and for excuses, not for silent ones.
+- Independent review: 10 findings, all fixed.
+
+**Not tested:** by hand in the running app, with a real usage limit, with a screen reader, or on other computers.

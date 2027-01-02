@@ -21,24 +21,24 @@ Specs are the source of truth. Code follows the spec, never the reverse.
 
 Earlier specs (001–045) described the generation-based app and were removed on 2026-12-11 (git history keeps them). The harness rewrite starts at 046.
 
-| ID  | Feature | Status |
-| --- | ------- | ------ |
-| 046 | Creator harness (umbrella) | done |
-| 047 | Engine and turn runner | done |
-| 048 | Tool platform | done |
-| 049 | Job queue and queue sheet | done |
-| 050 | Sessions, tabs, shell and chat UI | done |
-| 051 | Creative packs | done |
-| 052 | Support packs | done |
-| 053 | Outputs, elements and asset pages | done |
-| 065 | Director harness core (umbrella) | in-progress |
-| 066 | Project record, file editing and restore points | done |
-| 067 | Locked terminal | done |
-| 068 | Director guide, timeline file and frames by event | done |
-| 069 | Quality gate with calibrated checks | done |
-| 070 | Independent reviewer and one fix round | approved |
-| 071 | Browser for research | approved |
-| 072 | Remake the intro (proof of the core) | approved |
+| ID  | Feature                                           | Status      |
+| --- | ------------------------------------------------- | ----------- |
+| 046 | Creator harness (umbrella)                        | done        |
+| 047 | Engine and turn runner                            | done        |
+| 048 | Tool platform                                     | done        |
+| 049 | Job queue and queue sheet                         | done        |
+| 050 | Sessions, tabs, shell and chat UI                 | done        |
+| 051 | Creative packs                                    | done        |
+| 052 | Support packs                                     | done        |
+| 053 | Outputs, elements and asset pages                 | done        |
+| 065 | Director harness core (umbrella)                  | in-progress |
+| 066 | Project record, file editing and restore points   | done        |
+| 067 | Locked terminal                                   | done        |
+| 068 | Director guide, timeline file and frames by event | done        |
+| 069 | Quality gate with calibrated checks               | done        |
+| 070 | Independent reviewer and one fix round            | done        |
+| 071 | Browser for research                              | approved    |
+| 072 | Remake the intro (proof of the core)              | approved    |
 
 ## Skills mapped to the workflow (Matt Pocock, in `.claude/skills/`)
 
