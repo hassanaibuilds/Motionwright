@@ -38,3 +38,4 @@ Format: Context, Decision, Consequences, with a status line.
 | 0035 | [Quality gate and independent reviewer](0035-quality-gate-and-independent-reviewer.md)                            | Accepted                                                 |
 | 0036 | [Reuse code only from popular repos](0036-reuse-code-from-popular-repos-only.md)                                  | Accepted                                                 |
 | 0037 | [Long chats get a fresh start](0037-fresh-starts-for-long-chats.md)                                               | Accepted, amends 0023                                    |
+| 0038 | [Every step gets the model it needs](0038-the-right-model-for-each-step.md)                                       | Accepted, amends 0004, 0020                              |
