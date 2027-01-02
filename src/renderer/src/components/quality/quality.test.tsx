@@ -43,4 +43,34 @@ describe('quality list', () => {
   it('writes times like a player', () => {
     expect([0, 9.9, 317].map(clock)).toEqual(['0:00', '0:09', '5:17'])
   })
+  it('shows the review in words, with what it used', () => {
+    const review: Quality['review'] = {
+      ...{ status: 'reviewed', reviewedAt: quality.checkedAt, about: 'A film about water.' },
+      answer: {
+        ...{ missed: ['a call to action'], generic: [], earlier: [] },
+        scores: { idea: 5, story: 5, look: 5, motion: 5, clarity: 5 },
+        problems: [
+          { level: 'must', at: 21, what: 'One layout', why: 'Like slides.', fix: 'Vary.' },
+        ],
+        weakest: { at: null, why: 'The end card.' },
+      },
+      ...{
+        earlier: [{ what: 'Tiny text', state: 'fixed' }],
+        tokens: { input: 34000, output: 2000 },
+      },
+    }
+    const html = renderToStaticMarkup(
+      <QualityList quality={{ ...quality, review }} onJump={() => {}} />,
+    )
+    for (const said of ['Must fix: One layout', 'Go to 0:21', 'Fixed: Tiny text', '36,000 tokens'])
+      expect(html).toContain(said)
+  })
+  it('says that a film was not reviewed, and why', () => {
+    const review = { status: 'none' as const, why: 'You asked for no review.' }
+    const html = renderToStaticMarkup(
+      <QualityList quality={{ ...quality, result: 'not-reviewed', review }} onJump={() => {}} />,
+    )
+    expect(html).toContain('Not reviewed')
+    expect(html).toContain('You asked for no review.')
+  })
 })

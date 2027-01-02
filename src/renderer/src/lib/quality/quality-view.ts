@@ -1,4 +1,4 @@
-import { QUALITY_CHECKS } from '@shared/quality'
+import { isAccepted, QUALITY_CHECKS } from '@shared/quality'
 import type { Quality, QualityItem, QualityResult } from '@shared/quality'
 
 export const BADGE_VARIANT = {
@@ -6,6 +6,8 @@ export const BADGE_VARIANT = {
   look: 'warning',
   'not-passed': 'error',
   'not-checked': 'neutral',
+  waiting: 'info',
+  'not-reviewed': 'neutral',
 } as const satisfies Record<QualityResult, string>
 
 export type QualityGroup = { id: string; title: string; items: QualityItem[] }
@@ -17,10 +19,11 @@ export function qualityGroups(q: Quality): QualityGroup[] {
     ...{ id, title, items: shown.filter(keep) },
   })
   return [
-    of('failed', 'Problems', (i) => i.status === 'failed' && !i.excuse),
-    of('look', 'Needs a look', (i) => i.status === 'look' && !i.excuse),
+    of('failed', 'Problems', (i) => i.status === 'failed' && !isAccepted(i)),
+    of('look', 'Needs a look', (i) => i.status === 'look' && !isAccepted(i)),
     of('skipped', 'Not checked', (i) => i.status === 'not-measured'),
     of('excused', 'You asked for it', (i) => i.excuse !== undefined),
+    of('accepted', 'Accepted by the reviewer', (i) => !i.excuse && i.accepted !== undefined),
     of('passed', 'Passed', (i) => i.status === 'passed'),
   ].filter((g) => g.items.length > 0)
 }

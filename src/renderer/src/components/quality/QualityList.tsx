@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
-import { Button } from '@astryxdesign/core/Button'
 import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { Stack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { QUALITY_CHECKS } from '@shared/quality'
 import type { Quality, QualityItem } from '@shared/quality'
-import { clock, qualityGroups } from '../../lib/quality/quality-view'
+import { qualityGroups } from '../../lib/quality/quality-view'
+import { Jumps } from './Jumps'
 import { QualityBadge } from './QualityBadge'
+import { ReviewPart } from './ReviewPart'
 
 type Props = {
   /** `null`: never checked. */
@@ -25,21 +26,8 @@ function Reason({ item, onJump }: { item: QualityItem; onJump: Props['onJump'] }
         <Text weight="medium">{QUALITY_CHECKS[item.check].title}</Text>
         {item.status !== 'passed' && <Text color="secondary">{item.message}</Text>}
         {item.excuse && <Text color="secondary">You wrote: “{item.excuse}”</Text>}
-        {item.status !== 'passed' && item.at.length > 0 && (
-          <Stack direction="horizontal" gap={1} wrap="wrap">
-            {item.at.map((t, i) => (
-              <Button
-                key={`${String(t)}-${String(i)}`}
-                label={`Go to ${clock(t)}`}
-                size="sm"
-                variant="secondary"
-                onClick={() => onJump(t)}
-              >
-                {clock(t)}
-              </Button>
-            ))}
-          </Stack>
-        )}
+        {item.accepted && <Text color="secondary">The reviewer: {item.accepted}</Text>}
+        {item.status !== 'passed' && <Jumps at={item.at} onJump={onJump} />}
       </Stack>
     </li>
   )
@@ -61,6 +49,7 @@ export function QualityList({ quality, onJump }: Props): ReactNode {
     >
       {quality ? (
         <Stack gap={3}>
+          {quality.review && <ReviewPart review={quality.review} onJump={onJump} />}
           {qualityGroups(quality).map((g) => (
             <section key={g.id} aria-label={g.title}>
               <Stack gap={1}>
