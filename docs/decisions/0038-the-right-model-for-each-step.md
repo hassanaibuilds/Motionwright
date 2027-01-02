@@ -17,7 +17,9 @@ In five real chats (61 turns), priced as Opus 5.6: a third of the turns only loo
 3. A chore runs in a small engine session of its own. The director's memory and its cache stay untouched, and it is told afterwards what happened.
 4. **The small model cannot harm the work**: it gets a fixed list of tools that only look up or operate the app, and may read files but not write them. It hands over whatever is more than that.
 5. Only a short message that Haiku clearly calls a chore goes to the helper. Every doubt, error or delay goes to the director.
-6. The user can choose "Save the most" (Sonnet directs) or "Your account's model" (as before).
+6. The user chooses how much the director thinks: low, medium (default), high or extra high. Claude Code's `max` is not offered, because it can use up a small plan. The reviewer stays at medium, the level it was measured with.
+7. Models are named by alias (`opus`, `sonnet`, `haiku`), so users get the newest version their Claude Code knows; on 2027-01-02 that is Opus 5.6, Sonnet 5.6 and Haiku 5.5.
+8. The user can choose "Save the most" (Sonnet directs) or "Your account's model" (as before).
 
 ## Measured
 

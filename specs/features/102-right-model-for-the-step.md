@@ -28,6 +28,7 @@ Asked for by the owner on 2027-01-02: use a lower model when a task needs no thi
 - [x] First messages, pictures, mentions, long messages, answers to a question or plan, interrupts, retries and job results always go to the director.
 - [x] Parts of the bearings that did not change since the director's last turn are named, not sent again.
 - [x] Measured with the real Claude, before and after.
+- [x] Settings has "Effort": Low, Medium (default), High, Extra high (asked for by the owner on 2027-01-02). It counts for the director from the next message, with every "Claude usage" choice. The reviewer and the helpers keep the level they were measured with.
 
 ## Measured
 
@@ -53,8 +54,8 @@ Found on the way: Claude Code refused every file edit when the data folder is re
 
 - **UI:** one radio list in Settings, General.
 - **Logic:** `claude/models.ts` (the one table), `harness/turn/helper-*.ts` (who may help, the sorting, the turn), `harness/turn/bearings-sent.ts`, `engine/claude-cli/argv.ts`.
-- **IPC:** `claudeUse` in `settings:get` and `settings:update`.
-- **Data:** `claudeUse` in `settings.json`; `helper` on the chat's `turn` block; `bearings-sent.json` in the chat's folder.
+- **IPC:** `claudeUse` and `claudeEffort` in `settings:get` and `settings:update`.
+- **Data:** `claudeUse` and `claudeEffort` in `settings.json`; `helper` on the chat's `turn` block; `bearings-sent.json` in the chat's folder.
 
 ## Prior art
 
@@ -71,3 +72,4 @@ Claude Code itself uses a small model for side work and offers `--model`, `--eff
 - [x] The helper for chores
 - [x] Bearings: only what changed
 - [x] Measure, docs
+- [x] The effort setting
