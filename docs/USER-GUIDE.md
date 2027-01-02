@@ -220,6 +220,7 @@ Open **Settings** at the bottom of the sidebar.
 - What leaves your computer:
   - Your messages and the material the agent needs go to Claude through your own Claude Code.
   - Web research sends search text through Claude and fetches public pages from your computer (respecting robots.txt).
+  - For modern pages it opens a real, empty browser in the background: no accounts, no cookies, no downloads, and no way to reach your own computer or network. It reads and looks; it does not click or type. It opens only addresses you wrote, search results, and links on those pages. Pictures of pages show in the chat and are not used in a video unless you say they may be.
   - Downloads: tools from GitHub, Google (browser engine), Python's package index and Hugging Face; fonts and the animation library from jsDelivr.
   - Only if you choose them: cloud dictation sends audio to OpenAI or the service you set; AI cleanup sends dictated text to Claude.
 - **Copy diagnostics** leaves out files, titles, prompts and chats. Read it before you share it.
