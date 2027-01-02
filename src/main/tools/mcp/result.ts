@@ -11,6 +11,8 @@ export type McpCallResult = {
   isError: boolean
 }
 
+const NO_PICTURE = 'The picture could not be attached. You have not seen it.'
+
 const inside = (dir: string, file: string): boolean => {
   const rel = relative(dir, file)
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
@@ -34,7 +36,7 @@ async function previewData(preview: string, sessionDir: string): Promise<string 
  * Outcome → MCP result. First content is the outcome as JSON text without `preview`; `isError` is true
  * only for `status: 'error'`. For `ok` with a preview: the file is attached as base64 PNG image content
  * only when it resolves inside `sessionDir`, is a .png and is at most MAX_PREVIEW_BYTES; otherwise
- * skipped silently (the outcome text still names the handles).
+ * the text says that no picture came with it, so nobody claims to have seen one.
  */
 export async function toMcpResult(
   outcome: ToolOutcome,
@@ -47,7 +49,10 @@ export async function toMcpResult(
     }
   const { preview, ...rest } = outcome
   const data = await previewData(preview, sessionDir)
-  const text = { type: 'text' as const, text: JSON.stringify(rest) }
+  const text = {
+    type: 'text' as const,
+    text: JSON.stringify(data ? rest : { ...rest, note: NO_PICTURE }),
+  }
   return {
     content: data ? [text, { type: 'image', data, mimeType: 'image/png' }] : [text],
     isError: false,
