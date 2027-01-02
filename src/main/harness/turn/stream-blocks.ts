@@ -1,3 +1,4 @@
+import { calledTool } from '@shared/tools/labels'
 import type { EngineEvent } from '@shared/engine'
 import type { Activity } from '@shared/blocks-stream'
 import type { ChatLog } from '../ports'
@@ -105,7 +106,13 @@ export const createStreamBlocks = (deps: StreamBlocksDeps): StreamBlocks => {
       const t = tools.get(e.id)
       if (!t) return
       const { label, detail } = labelOf(t.name, e.input)
-      await chat.patch(sessionId, t.id, detail === undefined ? { label } : { label, detail })
+      // The tool behind tools_run: rules such as "this turn read a web page" go by this name.
+      const name = calledTool(t.name, e.input)
+      await chat.patch(sessionId, t.id, {
+        name,
+        label,
+        ...(detail === undefined ? {} : { detail }),
+      })
       return
     }
     if (e.type === 'tool-result') {

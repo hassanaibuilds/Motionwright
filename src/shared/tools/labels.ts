@@ -53,6 +53,12 @@ const words = (name: string): string => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
+/** The name of the tool that really runs. */
+export const calledTool = (name: string, input: unknown): string => {
+  const bare = stripMcpPrefix(name)
+  return (bare === 'tools_run' ? inner(input)?.name : undefined) ?? bare
+}
+
 /**
  * A plain label for a tool call. Strips the MCP prefix; uses `labels` then the discovery labels; a
  * `tools_run` call is labelled as the tool it runs; an unknown name becomes words ("Video render draft").

@@ -95,7 +95,7 @@ describe.skipIf(!CHROME)('the research browser', { timeout: 40_000 }, () => {
     const b = start()
     const page = await b.open('chat', CHROME, 'http://app.test/', never)
     expect(page.text).toContain('Written by a script')
-    expect(page.html).not.toMatch(/HIDDEN|<script/)
+    expect(page.text).not.toContain('HIDDEN')
     expect(page.links).toEqual([{ text: 'Next page', url: 'http://app.test/next' }])
     const top = await b.look('chat', { down: 0, size: 'desktop' })
     const down = await b.look('chat', { down: 2, size: 'phone' })
@@ -192,12 +192,15 @@ describe.skipIf(!CHROME)('the research browser', { timeout: 40_000 }, () => {
     }
     pages['move.test/'] =
       `<p>Still readable</p><script>setInterval(() => fetch('/data'), 50)</script>`
+    pages['deep.test/'] =
+      `<p>x</p><script>let e = document.body; for (let i = 0; i < 30000; i++) e = e.appendChild(document.createElement('div')); e.textContent = '&lt;'.repeat(60000)</script>`
     const o = { limitMs: 5000, maxBytes: 3_000_000 }
     await Promise.all([
       expect(read('slow.test', o)).rejects.toThrow('too long'),
       expect(read('loop.test', o)).rejects.toThrow('too long'),
       expect(read('huge.test', o)).rejects.toThrow('too big'),
       expect(read('move.test', o)).resolves.toMatchObject({ text: 'Still readable' }),
+      read('deep.test', o).catch(() => undefined),
     ])
   })
 

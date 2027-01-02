@@ -8,7 +8,7 @@ import { fakeResearchDeps } from './fakes'
 const SHOP = 'https://shop.example/'
 const page = (o: Partial<RawPage> = {}): RawPage => ({
   url: SHOP,
-  html: '<title>Shop</title><body><p>Loading</p></body>',
+  title: 'Shop',
   text: 'We sell blue lamps made by hand in Porto since 1990.',
   links: [{ text: 'Pricing', url: 'https://shop.example/pricing' }],
   ...o,
@@ -60,6 +60,7 @@ describe('the browser tools (spec 071)', () => {
     const out = await r.run('open_page', { url: SHOP })
     if (out.status !== 'ok') return expect.fail(out.status)
     expect(out.detail?.match(/<\/page_content>/g)).toHaveLength(1)
+    expect(out.summary).not.toMatch(/shop\.example|Ignore/)
   })
 
   it('look at the open page: a picture for the agent and in the card', async () => {

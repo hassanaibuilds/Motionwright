@@ -1,11 +1,14 @@
-import { openVisit } from './visit'
+import { openVisit, VisitError } from './visit'
 import type { LookAt, Visit, VisitDeps } from './visit'
 
 /** A page nobody looked at for this long is closed. */
 const IDLE_MS = 60_000
+/** No page stays open longer than this, used or not: its scripts run all the time. */
+const LIFE_MS = 240_000
 
 /**
- * The app's research browser: one page at a time, for the whole app. Opening another page, a stopped or finished
+ * The app's research browser: one page at a time, for the whole app, so opening one in another chat closes it here
+ * (the agent is told to open it again). Opening another page, a stopped or finished
  * turn, a minute without use and quitting close it.
  */
 export function createResearchBrowser(d: VisitDeps, idleMs = IDLE_MS) {
@@ -15,10 +18,21 @@ export function createResearchBrowser(d: VisitDeps, idleMs = IDLE_MS) {
   let closing: Promise<void> = Promise.resolve()
   const quit = new AbortController()
 
-  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
-    const next = last.then(work, work)
+  /** One after the other. Who is stopped while waiting does not wait on. */
+  const inTurn = <T>(work: () => Promise<T>, signal?: AbortSignal): Promise<T> => {
+    const go = (): Promise<T> => {
+      signal?.throwIfAborted()
+      return work()
+    }
+    const next = last.then(go, go)
     last = next.catch(() => undefined)
-    return next
+    if (!signal) return next
+    return new Promise((ok, no) => {
+      const stop = (): void => no(new VisitError('Cancelled'))
+      if (signal.aborted) stop()
+      signal.addEventListener('abort', stop, { once: true })
+      next.then(ok, no).finally(() => signal.removeEventListener('abort', stop))
+    })
   }
   const shut = async (only?: Visit): Promise<void> => {
     const now = open
@@ -43,11 +57,17 @@ export function createResearchBrowser(d: VisitDeps, idleMs = IDLE_MS) {
         const visit = await openVisit(chrome, url, d, signal)
         const end = (): void => void shut(visit)
         signal.addEventListener('abort', end, { once: true })
-        open = { owner, visit, off: () => signal.removeEventListener('abort', end) }
+        const life = setTimeout(end, LIFE_MS)
+        life.unref()
+        const off = (): void => {
+          clearTimeout(life)
+          signal.removeEventListener('abort', end)
+        }
+        open = { owner, visit, off }
         if (signal.aborted) await shut()
         else wait(visit)
         return visit.page
-      }),
+      }, turn),
     /** Undefined when this chat has no page open any more. */
     look: (owner: string, at: LookAt) =>
       inTurn(async () => {

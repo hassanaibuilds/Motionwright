@@ -10,7 +10,7 @@ export type GatewayDeps = {
   resolve: Resolver
   /** Opens the connection to the checked address; tests point it at a local server. */
   connectTo?: (address: string, port: number) => Socket
-  /** Bytes one page visit may load. */
+  /** Bytes one page visit may load and send, as they travel (compressed). */
   maxBytes: number
 }
 export type Gateway = {
@@ -67,11 +67,18 @@ export async function openGateway(d: GatewayDeps): Promise<Gateway> {
     })
     out.on('error', () => (res.headersSent ? res.destroy() : res.writeHead(502).end()))
     out.on('response', (answer) => {
-      res.writeHead(answer.statusCode ?? 502, answer.headers)
-      answer.on('data', count)
       answer.on('error', () => res.destroy())
+      try {
+        res.writeHead(answer.statusCode ?? 502, answer.headers)
+      } catch {
+        // A site may answer with a status or header Node refuses to pass on.
+        answer.destroy()
+        return void res.destroy()
+      }
+      answer.on('data', count)
       answer.pipe(res)
     })
+    req.on('data', count)
     req.pipe(out)
   }
 
@@ -86,6 +93,7 @@ export async function openGateway(d: GatewayDeps): Promise<Gateway> {
       client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
       if (head.length) out.write(head)
       out.on('data', count)
+      client.on('data', count)
       out.pipe(client)
       client.pipe(out)
     })

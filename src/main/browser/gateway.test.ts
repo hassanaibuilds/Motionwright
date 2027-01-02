@@ -1,5 +1,5 @@
 import { createServer, request } from 'node:http'
-import { connect } from 'node:net'
+import { connect, createServer as createTcp } from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { afterEach, expect, it, describe } from 'vitest'
 import { openGateway } from './gateway'
@@ -64,6 +64,20 @@ const tunnel = (g: Gateway, target: string): Promise<number> =>
   })
 
 describe('the gateway', () => {
+  it('survives a site that answers nonsense', async () => {
+    const site = createTcp((s) => s.end('HTTP/1.1 099 Odd\r\ncontent-length: 0\r\n\r\n'))
+    await new Promise<void>((ok) => site.listen(0, '127.0.0.1', ok))
+    const { port } = site.address() as AddressInfo
+    const gateway = await openGateway({
+      ...{ maxBytes: 1000, resolve: async () => [{ address: PUBLIC, family: 4 }] },
+      connectTo: () => connect({ host: '127.0.0.1', port }),
+    })
+    stops.push(
+      () => void gateway.close(),
+      () => site.close(),
+    )
+    expect(await get(gateway, 'http://odd.test/')).toEqual({ status: 0, size: 0 })
+  })
   it('lets a public page through, to the address it looked up', async () => {
     const r = await rig({ 'good.test': [PUBLIC] })
     expect(await get(r.gateway, 'http://good.test/a?b=1')).toEqual({ status: 200, size: 5 })

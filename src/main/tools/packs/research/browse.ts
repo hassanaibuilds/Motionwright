@@ -14,7 +14,7 @@ import {
   OpenPageInput,
   openPageManifest,
 } from './browse-manifests'
-import { linkList, readable } from './page-words'
+import { linkList, pageWords } from './page-words'
 import type { ResearchDeps } from './ports'
 import { researchLock, takeNotice, useTurnSlot } from './store'
 import { MAX_OPENS_PER_TURN, OFF_MESSAGE, wrapPage } from './text'
@@ -51,14 +51,14 @@ export function createBrowseTools(deps: ResearchDeps): ToolDefinition[] {
     })
     try {
       const raw = await deps.browser.open(sid, chrome.path, url, ctx.signal)
-      const { title, markdown } = await readable(raw)
+      const { title, text } = pageWords(raw)
       pages.set(sid, { url: raw.url, title, links: raw.links })
       await ctx.patchBlock(id, { state: 'done', title, url: raw.url })
       const links = raw.links.length ? `\n\nLinks:\n${linkList(raw.links)}` : ''
       return {
         status: 'ok',
-        summary: `Opened ${url.slice(0, 500)}; its text and ${String(raw.links.length)} links are in detail. It stays open in this turn for research_look_at_page.`,
-        detail: wrapPage(raw.url, markdown + links),
+        summary: `Opened the page; its address, text and ${String(raw.links.length)} links are in detail. It stays open in this turn for research_look_at_page.`,
+        detail: wrapPage(raw.url, text + links),
         handles: [],
       }
     } catch (e) {
@@ -104,7 +104,13 @@ export function createBrowseTools(deps: ResearchDeps): ToolDefinition[] {
           await copyFile(join(kept, name), join(shown, name))
           await ctx.emit({
             ...{ type: 'research', at: Date.now(), id: crypto.randomUUID(), kind: 'page' },
-            ...{ query: page.url, url: page.url, title: page.title, state: 'done', sources: [] },
+            ...{
+              query: seen.url,
+              url: seen.url,
+              title: seen.url === page.url ? page.title : undefined,
+              state: 'done',
+              sources: [],
+            },
             picture: `app-media://progress/${sid}/${name}`,
           })
           return {

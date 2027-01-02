@@ -16,8 +16,7 @@ export type VisitDeps = Omit<GatewayDeps, 'maxBytes'> & {
 }
 export const MAX_BYTES = 30 * 1024 * 1024
 export const LIMIT_MS = 30_000
-/** After the page is there, how long its scripts may still load things. */
-const SETTLE_MS = 6000
+const SETTLE_MS = 6000 // for its scripts, once the page is there
 const SIZES = {
   desktop: { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false },
   phone: { width: 390, height: 844, deviceScaleFactor: 1.5, mobile: true },
@@ -28,13 +27,15 @@ export class VisitError extends Error {}
 const stopped = (why: string): string => `The page ${why}, so it was stopped.`
 const [TOO_BIG, TOO_LONG] = [stopped('is too big'), stopped('took too long')]
 
+/** `url`: where the page is now; it may have moved by itself. */
+export type Seen = { png: Buffer; url: string; at: number; of: number }
 export type Visit = {
   page: RawPage
-  look: (o: LookAt) => Promise<{ png: Buffer; at: number; of: number }>
+  look: (o: LookAt) => Promise<Seen>
   close: () => Promise<void>
 }
 
-/** Runs code in its own world of the page, away from the page's scripts. */
+/** Runs code beside the page's scripts, out of their reach. */
 async function ask<T>(page: Page, cdp: CDPSession, code: string, shape: z.ZodType<T>): Promise<T> {
   const frameId = (await cdp.send('Page.getFrameTree')).frameTree.frame.id
   const world = { frameId, worldName: 'motionwright' }
@@ -120,9 +121,8 @@ export async function openVisit(
       })
     const status = answer?.status() ?? 200
     if (status >= 400) throw new VisitError(`The page answered with status ${String(status)}.`)
-    const left = Math.min(SETTLE_MS, until - Date.now() - 2000)
-    if (left > 0)
-      await page.waitForNetworkIdle({ idleTime: 500, timeout: left }).catch(() => undefined)
+    const timeout = Math.max(1, Math.min(SETTLE_MS, until - Date.now() - 2000))
+    await page.waitForNetworkIdle({ idleTime: 500, timeout }).catch(() => undefined)
     if (run.gateway.isFull()) throw new VisitError(TOO_BIG)
     const read = await ask(page, cdp, READ_PAGE, RawPage)
     if (!/^https?:/.test(read.url)) throw new VisitError('The page could not be loaded.')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toolDetail, toolLabel } from './labels'
+import { calledTool, toolDetail, toolLabel } from './labels'
 
 const packLabels = {
   video_render_draft: 'Rendering a draft',
@@ -58,4 +58,10 @@ describe('locked terminal (spec 067)', () => {
     )
     expect(toolDetail('terminal_run', {})).toBeUndefined()
   })
+})
+
+it('names the tool behind tools_run, so a page read that way counts as outside content', () => {
+  const input = { name: 'research_open_page', input: { url: 'https://a.b' } }
+  expect(calledTool('mcp__motionwright__tools_run', input)).toBe('research_open_page')
+  expect(calledTool('Read', {})).toBe('Read')
 })

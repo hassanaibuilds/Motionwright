@@ -43,11 +43,13 @@ export function fakeResearchDeps(
       open: async (owner, _chrome, url) => {
         calls.push(`open:${owner}:${url}`)
         if (o.visit instanceof Error) throw o.visit
-        return o.visit ?? { url, html: '<h1>Shop</h1>', text: 'Shop', links: [] }
+        return o.visit ?? { url, title: 'Shop', text: 'Shop', links: [] }
       },
       look: async (owner, at) => {
         calls.push(`look:${owner}:${String(at.down)}:${at.size}`)
-        return o.closed ? undefined : { png: Buffer.from('png'), at: at.down + 1, of: 4 }
+        return o.closed
+          ? undefined
+          : { png: Buffer.from('png'), url: 'https://shop.example/', at: at.down + 1, of: 4 }
       },
     },
     isEnabled: async () => {
