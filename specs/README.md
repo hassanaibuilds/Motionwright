@@ -35,7 +35,7 @@ Earlier specs (001–045) described the generation-based app and were removed on
 | 066 | Project record, file editing and restore points | done |
 | 067 | Locked terminal | done |
 | 068 | Director guide, timeline file and frames by event | done |
-| 069 | Quality gate with calibrated checks | approved |
+| 069 | Quality gate with calibrated checks | done |
 | 070 | Independent reviewer and one fix round | approved |
 | 071 | Browser for research | approved |
 | 072 | Remake the intro (proof of the core) | approved |
