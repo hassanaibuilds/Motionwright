@@ -1,7 +1,7 @@
 ---
 id: 068
 title: Director guide, timeline file and frames by event
-status: approved # draft | approved | in-progress | done
+status: done # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -65,28 +65,28 @@ Umbrella: 065 (slice 3). R&D Parts 4.1 to 4.6, 5.1 and test 10.
 
 Guide
 
-- [ ] The guide is in the system prompt of every chat, byte-identical between chats
-- [ ] No text tells the agent to look for a recipe before every video
-- [ ] With the real CLI, a short brief gives a `DIRECTION.md` with the idea and the assumed choices
+- [x] The guide is in the system prompt of every chat, byte-identical between chats
+- [x] No text tells the agent to look for a recipe before every video
+- [x] With the real CLI, a short brief gives a `DIRECTION.md` with the idea and the assumed choices
 
 Timeline (test 10)
 
-- [ ] After the voice is recorded again at another speed, every phrase event lands within 0.1 s of its word, with no change to the page
-- [ ] A missing phrase and an unclear repeated phrase each stop the render, with a message that names them
-- [ ] A video without a voice works with seconds only
-- [ ] A video made in parts has the right times in every part
-- [ ] An old video without a timeline still opens, renders and verifies
+- [x] After the voice is recorded again at another speed, every phrase event lands within 0.1 s of its word, with no change to the page
+- [x] A missing phrase and an unclear repeated phrase each stop the render, with a message that names them
+- [x] A video without a voice works with seconds only
+- [x] A video made in parts has the right times in every part
+- [x] An old video without a timeline still opens, renders and verifies
 
 Frames
 
-- [ ] For a test page with known events, the sheet shows exactly those moments, with the right labels
-- [ ] Frames can be seen before a render
-- [ ] Left-out moments are named
+- [x] For a test page with known events, the sheet shows exactly those moments, with the right labels
+- [x] Frames can be seen before a render
+- [x] Left-out moments are named
 
 Variety and fonts
 
-- [ ] A finished video adds its line to `HISTORY.md`; a new chat receives the last 5
-- [ ] A font used by a video is in its folder with its licence
+- [x] A finished video adds its line to `HISTORY.md`; a new chat receives the last 5 (the app part is tested; writing the line is an instruction to the agent, not yet seen in a full real project)
+- [x] A font used by a video is in its folder with its licence
 
 ## Prior art (stars and licences checked 2027-01-02)
 
@@ -109,15 +109,22 @@ Blocking a video (069), the reviewer (070), variants, proof that other frames ar
 
 ## Tasks
 
-- [ ] 1. Small experiment: worked-out times reach clips and animations in a real render
-- [ ] 2. Timeline schema and phrase matching
-- [ ] 3. Working out the times before a render, also for parts
-- [ ] 4. Choosing moments from the timeline
-- [ ] 5. `video_look`, and the same moments in `video_verify`
-- [ ] 6. Director guide, shorter video guide, better questions
-- [ ] 7. `HISTORY.md` and the last 5 videos
-- [ ] 8. Fonts and licences in the video folder
-- [ ] 9. Real-CLI test with a new voice, independent review, docs
+- [x] 1. Small experiment: worked-out times reach clips and animations in a real render
+- [x] 2. Timeline schema and phrase matching
+- [x] 3. Working out the times before a render, also for parts
+- [x] 4. Choosing moments from the timeline
+- [x] 5. `video_look`, and the same moments in `video_verify`
+- [x] 6. Director guide, shorter video guide, better questions
+- [x] 7. `HISTORY.md` and the last 5 videos
+- [x] 8. Fonts and licences in the video folder
+- [x] 9. Real-CLI test with a new voice, independent review, docs
+
+## Outcome (2027-01-02)
+
+- The renderer reads clip times before scripts run, so the app writes them into the page (`data-scene`) and into `timeline.js`.
+- Real render with two voices: the picture changes with the spoken word. Real Claude: a short brief gave a `DIRECTION.md` with an idea and assumed choices.
+- The independent review found 8 problems (joined films, batches, voice for parts, estimated times, silent gaps); all are fixed.
+- Not tested: a whole project by hand in the running app.
 
 ## Open questions
 

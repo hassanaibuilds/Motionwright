@@ -6,6 +6,11 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Adapted work credited here
 --------------------------
 
+agent-video-toolkit (https://github.com/digitalsamba/agent-video-toolkit)
+MIT License, Copyright (c) 2024 Digital Samba
+The phrase matching in src/main/timeline/phrases.ts is adapted from its
+cues.ts. The MIT licence text is printed further down in this file.
+
 youtube-agent-skill (https://github.com/Jakeschincariol/youtube-agent-skill)
 Copyright (c) 2026 Jake Schincariol, MIT licence.
 Hook shapes and rules were rewritten into the YouTube platform guide
