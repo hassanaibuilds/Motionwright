@@ -58,19 +58,22 @@ export async function prepare(
 export async function runPass(
   req: VerifyRequest,
   p: Prepared,
-  work: (sheet: string) => Promise<{ findings: VerifyFinding[]; contactSheet?: string }>,
+  work: (
+    sheet: string,
+  ) => Promise<{ findings: VerifyFinding[]; contactSheet?: string; notes?: string[] }>,
 ): Promise<ToolOutcome> {
   const taken = await takeVerifyPass(req.ctx.sessionDir, p.output.id)
   if (!taken.ok) return budgetUsedOutcome(taken.used)
   try {
     const sheet = contactSheetPath(req.ctx.sessionDir, p.output.id, p.version.id)
-    const { findings, contactSheet } = await work(sheet)
+    const { findings, contactSheet, notes = [] } = await work(sheet)
     return reportOutcome({
       outputId: p.output.id,
       versionId: p.version.id,
       pass: taken.pass,
       passesLeft: taken.passesLeft,
       findings,
+      notes,
       errors: findings.filter((f) => f.severity === 'error').length,
       warnings: findings.filter((f) => f.severity === 'warning').length,
       ...(contactSheet ? { contactSheet } : {}),

@@ -163,4 +163,30 @@ describe('moments (spec 068)', () => {
     expect(shown).toHaveLength(4)
     expect(left.map((m) => m.label)).toEqual(['scene hook', 'before cut'])
   })
+
+  it('refuses parts that leave a gap or run backwards, and keeps an event at the very end', () => {
+    const made = (parts: unknown[]) =>
+      resolveTimeline(
+        Timeline.parse({
+          seconds: 40,
+          scenes: [{ id: 'all', start: 0 }],
+          events: [{ id: 'bye', scene: 'all', kind: 'sound', at: 40 }],
+          parts,
+        }),
+        undefined,
+      )
+    const gap = made([
+      { segment: 1, start: 0, end: 20 },
+      { segment: 2, start: 22, end: 40 },
+    ])
+    expect(gap).toMatchObject({ ok: false, problems: [expect.stringContaining('start at 20 s')] })
+    expect(made([{ segment: 1, start: 40, end: 0 }])).toMatchObject({ ok: false })
+    const good = made([
+      { segment: 1, start: 0, end: 20 },
+      { segment: 2, start: 20, end: 40 },
+    ])
+    if (!good.ok) throw new Error(good.problems.join())
+    expect(partTimes(good.times, 2)?.events).toMatchObject([{ id: 'bye', at: 20 }])
+    expect(partTimes(good.times, 1)?.events).toEqual([])
+  })
 })

@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { VIDEO_TARGETS } from '@shared/design-targets'
 import { TIMES_FILE } from '@shared/timeline'
-import { applyTimeline } from '../../../timeline/apply'
+import { applyTimeline, ESTIMATED } from '../../../timeline/apply'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
 import type { CreativeHost } from '../../../verify/host'
@@ -68,7 +68,7 @@ async function render(host: CreativeHost, p: VideoRenderPayload, ctx: JobRunCont
   const target = VIDEO_TARGETS[p.target]
   const videoRoot = workDir(ctx.sessionDir, 'video', p.name)
   const root = segmentRoot(videoRoot, p.segment)
-  await applyTimeline({
+  const times = await applyTimeline({
     root: videoRoot,
     dir: root,
     segment: p.segment,
@@ -97,7 +97,7 @@ async function render(host: CreativeHost, p: VideoRenderPayload, ctx: JobRunCont
   )
   if (r.code !== 0) throw new Error(failureMessage(r.stderr, r.stdout, root))
   if (!existsSync(outFile)) throw new Error('The renderer finished but wrote no video file.')
-  return { outFile, root, target }
+  return { outFile, root, target, estimated: times?.estimated ?? false }
 }
 
 /** `video.render` on the render lane: HyperFrames to `<work>/renders/<stage>.mp4`, then an output version. */
@@ -107,7 +107,7 @@ export const createVideoRenderRunner = (host: CreativeHost): JobRunner =>
     lane: 'render',
     payload: VideoRenderPayload,
     run: async (p, ctx) => {
-      const { outFile, root, target } = await render(host, p, ctx)
+      const { outFile, root, target, estimated } = await render(host, p, ctx)
       const files = [outFile, ...(await captionsOf(root))]
       const seconds = await secondsOf(root)
       const meta = {
@@ -131,7 +131,7 @@ export const createVideoRenderRunner = (host: CreativeHost): JobRunner =>
             meta,
           })
       return {
-        summary: `Rendered the ${p.alpha ? 'transparent ' : ''}${p.stage} of "${p.title}" (${output.current}). Check it with video_verify.`,
+        summary: `Rendered the ${p.alpha ? 'transparent ' : ''}${p.stage} of "${p.title}" (${output.current}). Check it with video_verify.${estimated ? ` ${ESTIMATED}` : ''}`,
         handles: [{ outputId: output.id, versionId: output.current }],
       }
     },

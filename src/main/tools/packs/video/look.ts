@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import type { z } from 'zod'
 import { VIDEO_TARGETS } from '@shared/design-targets'
 import type { ToolOutcome } from '@shared/tools/manifest'
-import { applyTimeline } from '../../../timeline/apply'
+import { applyTimeline, ESTIMATED } from '../../../timeline/apply'
 import { pickMoments } from '../../../timeline/moments'
 import type { Moment } from '../../../timeline/moments'
 import { frameTimes, makeContactSheet } from '../../../verify/contact-sheet'
@@ -40,11 +40,16 @@ async function choose(input: Input, ctx: ToolContext, dir: string, root: string)
     outputs: ctx.outputs,
   })
   const seconds = times?.seconds ?? (await secondsOf(dir)) ?? 1
+  const estimated = times?.estimated ?? false
   const { max } = VIEWS[input.view]
   const even = (from: number, to: number, n: number): Moment[] =>
     frameTimes(to - from, n).map((t) => ({ seconds: from + t, label: '' }))
   if (input.view === 'strip')
-    return { shown: even(input.from ?? 0, Math.min(input.to ?? seconds, seconds), max), left: [] }
+    return {
+      shown: even(input.from ?? 0, Math.min(input.to ?? seconds, seconds), max),
+      left: [],
+      estimated,
+    }
   if (input.at) {
     const all = input.at.map((a): Moment => {
       if (typeof a === 'number') return { seconds: Math.min(a, seconds), label: '' }
@@ -52,10 +57,10 @@ async function choose(input: Input, ctx: ToolContext, dir: string, root: string)
       if (!event) throw new Error(`There is no event "${a}" in TIMELINE.json.`)
       return { seconds: Math.min((event.until ?? event.at) + 0.3, seconds), label: a }
     })
-    return { shown: all.slice(0, max), left: all.slice(max) }
+    return { shown: all.slice(0, max), left: all.slice(max), estimated }
   }
-  if (times) return pickMoments(times, max)
-  return { shown: even(0, seconds, Math.min(max, 12)), left: [], evenly: true }
+  if (times) return { ...pickMoments(times, max), estimated }
+  return { shown: even(0, seconds, Math.min(max, 12)), left: [], evenly: true, estimated }
 }
 
 async function look(input: Input, ctx: ToolContext, host: CreativeHost): Promise<ToolOutcome> {
@@ -71,7 +76,10 @@ async function look(input: Input, ctx: ToolContext, host: CreativeHost): Promise
   const view = VIEWS[input.view]
   const video = input.rendered && (await renderedFile(ctx, input.rendered))
   if (input.rendered && !video) return bad('That rendered video is not there.', 'Check the ids.')
-  const { shown, left, evenly } = { evenly: false, ...(await choose(input, ctx, dir, root)) }
+  const { shown, left, evenly, estimated } = {
+    evenly: false,
+    ...(await choose(input, ctx, dir, root)),
+  }
   const common = { host, tools, moments: shown, out, signal: ctx.signal }
   const width = view.cell || canvas.width
   const drawn = video
@@ -96,6 +104,7 @@ async function look(input: Input, ctx: ToolContext, host: CreativeHost): Promise
   const lines = [
     `${video ? 'Rendered video' : 'Page, not rendered'}. ${shown.map(frameLabel).join('; ')}.`,
     ...(evenly ? ['There is no TIMELINE.json, so the frames are evenly spaced.'] : []),
+    ...(estimated ? [ESTIMATED] : []),
     ...(left.length
       ? [
           `Not shown (${left.length}): ${left.map((m) => `${clock(m.seconds)} ${m.label}`).join('; ')}.`,

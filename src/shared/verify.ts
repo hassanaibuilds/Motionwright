@@ -81,6 +81,8 @@ export const VerifyReport = z.object({
   findings: z.array(VerifyFinding),
   errors: z.number().int().min(0),
   warnings: z.number().int().min(0),
+  /** What the agent must know about the frames (how they were chosen, what is left out). */
+  notes: z.array(z.string()).optional(),
   /** Absolute path of the contact sheet PNG, when one was made. */
   contactSheet: z.string().optional(),
 })

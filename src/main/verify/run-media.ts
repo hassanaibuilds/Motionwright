@@ -8,18 +8,14 @@ import { checkBrand } from './checks/brand'
 import { hyperframesEnv, lintArgs, parseLintOutput } from './checks/hyperframes-lint'
 import { checkSvg } from './checks/svg'
 import { checkTiming } from './checks/timing'
-import { LOGO_PREVIEW_SIZES, frameTimes, makeContactSheet } from './contact-sheet'
-import { clock, videoFrames } from './frames'
+import { LOGO_PREVIEW_SIZES, makeContactSheet } from './contact-sheet'
 import type { CreativeHost } from './host'
-import { MAX_MOMENTS as TIMELINE_FRAMES, pickMoments } from '../timeline/moments'
-import { versionTimes } from './version-times'
-import { postFrames } from '../tools/chat-frames'
 import { hyperframesTools, requireModule } from './modules'
 import { brandSources, prepare, runPass, versionFiles } from './run-common'
 import type { VerifyRequest } from './run-common'
 import { sessionKit } from './session-kit'
+import { videoSheet } from './video-sheet'
 
-const FRAME_WIDTH = 320
 const missing = (error: string): ToolOutcome => ({
   status: 'error',
   error,
@@ -77,36 +73,22 @@ export async function verifyVideo(
     const alpha = video !== undefined && /\.(mov|webm)$/i.test(video)
     if (alpha) findings.push(...checkAlphaBackground(html))
     if (!video) return { findings }
-    const seconds = p.version.seconds ?? Number(/data-duration="([\d.]+)"/.exec(html)?.[1] ?? 1)
-    const times = await versionTimes(ctx, p, dir)
-    const picked = times && pickMoments(times, TIMELINE_FRAMES)
-    const drawn = await videoFrames({
-      host,
-      tools: tools.tools,
-      video,
-      width: FRAME_WIDTH,
-      alpha,
-      out: dirname(sheet),
-      moments:
-        picked?.shown ?? frameTimes(seconds, req.frames).map((t) => ({ seconds: t, label: '' })),
-      signal: ctx.signal,
-    })
-    const cells = drawn.map((c) => ({ ...c, ...target.canvas }))
-    const contactSheet = await makeContactSheet(host, {
-      browser: tools.tools.browser,
-      cells,
-      columns: Math.min(picked ? 6 : 4, cells.length),
-      out: sheet,
-      signal: ctx.signal,
-    })
-    await postFrames(ctx, {
-      title: `Frames of ${p.output.title}`,
-      caption: picked
-        ? `${String(cells.length)} moments${picked.left.length ? `; ${picked.left.length} more not shown` : ''}.`
-        : `${String(cells.length)} frames spread over ${clock(seconds)}; there is no timeline.`,
-      files: cells.slice(0, 12).map((c) => ({ path: c.src, label: c.label })),
-    }).catch(() => undefined)
-    return { findings, contactSheet }
+    return {
+      findings,
+      ...(await videoSheet({
+        ctx,
+        host,
+        tools: tools.tools,
+        p,
+        dir,
+        html,
+        video,
+        alpha,
+        target,
+        frames: req.frames,
+        sheet,
+      })),
+    }
   })
 }
 

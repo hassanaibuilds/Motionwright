@@ -25,7 +25,8 @@ TIMELINE.json (in the video's folder, film seconds; the app works the times out 
 - kind: reveal, action, transition, sound, pause. at is seconds or a phrase of the voice, as spoken; nth only when it is said more than once. seconds = film length, left out = length of the voice.
 - In the page: data-scene="open" on a scene's clip, then the app fills its data-start and data-duration and the root's length. Load <script src="timeline.js"></script> before your own script and place moves with at("title-in"), scene("proof").start, moment("hold").until, filmSeconds. Never type a time that belongs to a spoken word. A new voice then needs no change to the page.
 - Write an event for everything that must be seen or heard: video_look and video_verify show those moments.
-- Made in parts: one TIMELINE.json for the film with parts [{ "segment": 1, "start": 0, "end": { "phrase": "..." } }]; each segment's page gets its own times.
+- voice: { "outputId": "..." } names the voiceover. Needed when video_write gets no audio (films made in parts); without versionId the newest recording counts.
+- Made in parts: one TIMELINE.json for the film with voice and parts [{ "segment": 1, "start": 0, "end": { "phrase": "..." } }]; they follow each other without gaps, and each segment's page gets its own times.
 
 Targets
 ${targets}

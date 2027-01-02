@@ -125,6 +125,26 @@ describe('video.batch runner', () => {
       'Rendering 3 of 3',
     ])
   })
+  it('gives every row the worked-out times, and renders again when they change (spec 068)', async () => {
+    const { t, root } = await withTemplate()
+    const film = (at: number) =>
+      writeFile(
+        join(root, 'TIMELINE.json'),
+        JSON.stringify({
+          seconds: 10,
+          scenes: [{ id: 'all', start: 0 }],
+          events: [{ id: 'hit', scene: 'all', kind: 'reveal', at }],
+        }),
+      )
+    await film(2)
+    expect((await run(t)).host.calls).toHaveLength(3)
+    const times = () => readFile(join(root, 'batch', '002', 'timeline.js'), 'utf8')
+    expect(await times()).toContain('"at":2')
+    expect((await run(t)).host.calls).toHaveLength(0)
+    await film(3)
+    expect((await run(t)).host.calls).toHaveLength(3)
+    expect(await times()).toContain('"at":3')
+  })
   it('numbers the versions when there is no label column and adds to a given output', async () => {
     const { t } = await withTemplate()
     const out = await t.outputs.create({

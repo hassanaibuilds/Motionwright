@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { VIDEO_TARGETS } from '@shared/design-targets'
 import type { OutputVersion } from '@shared/outputs'
+import { applyTimeline } from '../../../timeline/apply'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
 import { JobPaused } from '../../job-paused'
@@ -35,6 +36,7 @@ export const createVideoBatchRunner = (host: CreativeHost): JobRunner =>
       if (!found.ok) throw new Error(found.error)
       const target = VIDEO_TARGETS[p.target]
       const root = workDir(ctx.sessionDir, 'video', p.name)
+      await applyTimeline({ root, dir: root, sessionId: p.sessionId, outputs: ctx.outputs })
       const done: Done[] = []
       const failed: string[] = []
       const total = p.rows.length

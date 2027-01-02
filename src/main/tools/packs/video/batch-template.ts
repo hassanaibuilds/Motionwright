@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { TIMES_FILE } from '@shared/timeline'
 import { ROW_SCRIPT, rowScript } from './batch-rows'
 import type { Row } from './batch-rows'
 
@@ -32,16 +33,19 @@ export async function existingRender(
 ): Promise<string | undefined> {
   const dir = rowDir(workRoot, index)
   const file = join(dir, 'renders', `${stage}.mp4`)
-  const [data, html, template] = await Promise.all([
+  const read = (path: string) => readFile(path, 'utf8').catch(() => '')
+  const [data, html, template, times, newTimes] = await Promise.all([
     same(join(dir, ROW_SCRIPT), rowScript(row)),
     readFile(join(dir, 'index.html'), 'utf8').catch(() => undefined),
-    readFile(join(workRoot, 'index.html'), 'utf8').catch(() => ''),
+    read(join(workRoot, 'index.html')),
+    read(join(dir, TIMES_FILE)),
+    read(join(workRoot, TIMES_FILE)),
   ])
   const present = await readFile(file).then(
     () => true,
     () => false,
   )
-  return data && html === template && present ? file : undefined
+  return data && html === template && times === newTimes && present ? file : undefined
 }
 
 /** Fresh copy of the template (without renders, batch and segments) plus the row's `row.js`. */

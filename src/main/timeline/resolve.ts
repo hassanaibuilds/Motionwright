@@ -8,6 +8,26 @@ export type Resolved = { ok: true; times: Times } | { ok: false; problems: strin
 /** Six decimals, cut: the renderer reads longer numbers differently (R&D Part 20). */
 const tidy = (n: number): number => Math.floor(n * 1e6 + 1e-3) / 1e6
 
+/** Longer than a frame: the picture would run ahead of the voice after joining. */
+const GAP = 0.05
+
+/** Parts must cover the whole film, one after the other. */
+function partProblems(parts: Times['parts'], seconds: number): string[] {
+  const problems: string[] = []
+  let reached = 0
+  for (const p of parts) {
+    if (Math.abs(p.start - reached) > GAP)
+      problems.push(`Part ${p.segment} must start at ${reached} s, where the one before it ends.`)
+    if (p.end <= p.start) problems.push(`Part ${p.segment} ends before it starts.`)
+    reached = p.end
+  }
+  if (parts.length && Math.abs(reached - seconds) > GAP)
+    problems.push(`The last part ends at ${reached} s, but the film is ${seconds} s long.`)
+  if (new Set(parts.map((p) => p.segment)).size < parts.length)
+    problems.push('Two parts have the same segment number.')
+  return problems
+}
+
 /** Turns every moment of a timeline into seconds, or lists everything that is wrong with it. */
 export function resolveTimeline(t: Timeline, voice: Voice | undefined): Resolved {
   const problems: string[] = []
@@ -52,6 +72,7 @@ export function resolveTimeline(t: Timeline, voice: Voice | undefined): Resolved
     start: moment(p.start, `Part ${p.segment}`),
     end: moment(p.end, `End of part ${p.segment}`),
   }))
+  problems.push(...partProblems(parts, seconds))
   if (problems.length) return { ok: false, problems }
   return {
     ok: true,
@@ -64,6 +85,7 @@ export function partTimes(times: Times, segment: number | undefined): Times | un
   if (segment === undefined) return times
   const part = times.parts.find((p) => p.segment === segment)
   if (!part) return undefined
+  const isLast = part.end >= times.seconds - GAP
   const local = (n: number): number =>
     tidy(Math.min(part.end, Math.max(part.start, n)) - part.start)
   return {
@@ -74,7 +96,7 @@ export function partTimes(times: Times, segment: number | undefined): Times | un
       .filter((s) => s.end > part.start && s.start < part.end)
       .map((s) => ({ ...s, start: local(s.start), end: local(s.end) })),
     events: times.events
-      .filter((e) => (e.until ?? e.at) >= part.start && e.at < part.end)
+      .filter((e) => (e.until ?? e.at) >= part.start && (e.at < part.end || isLast))
       .map((e) => ({
         ...e,
         at: local(e.at),

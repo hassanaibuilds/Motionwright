@@ -6,6 +6,7 @@ import type { Times } from '@shared/timeline'
 import { OutputHandle } from '@shared/tools/manifest'
 import type { OutputStore } from '../harness/ports'
 import { VoiceoverTimings } from '../tools/packs/audio/schemas'
+import { checkInside } from '../verify/work-write'
 import { timePage, timesScript } from './page'
 import { partTimes, resolveTimeline } from './resolve'
 import type { Voice } from './resolve'
@@ -47,6 +48,10 @@ async function handleOf(w: TimelineWhere, t: Timeline): Promise<OutputHandle | u
   return parsed.success ? parsed.data.audio : undefined
 }
 
+/** What the agent must know when words have no times of their own. */
+export const ESTIMATED =
+  'Word times are estimated from the sentences (no transcriber is installed), so check that pictures meet their words.'
+
 /** The times of one composition; undefined when the video has no timeline (older videos). */
 export async function readTimes(w: TimelineWhere): Promise<Times | undefined> {
   const text = await readText(join(w.root, TIMELINE_FILE))
@@ -76,6 +81,11 @@ export async function applyTimeline(w: TimelineWhere): Promise<Times | undefined
   if (!times) return undefined
   const file = join(w.dir, 'index.html')
   const before = await readFile(file, 'utf8')
+  // A link could lead out of the project folder.
+  for (const name of ['index.html', TIMES_FILE]) {
+    const refused = await checkInside(w.dir, name)
+    if (refused) throw new TimelineError([refused])
+  }
   const { html, problems } = timePage(before, times)
   if (problems.length) throw new TimelineError(problems)
   if (html !== before) await writeFile(file, html)
