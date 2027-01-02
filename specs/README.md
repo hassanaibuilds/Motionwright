@@ -33,7 +33,7 @@ Earlier specs (001–045) described the generation-based app and were removed on
 | 053 | Outputs, elements and asset pages | done |
 | 065 | Director harness core (umbrella) | in-progress |
 | 066 | Project record, file editing and restore points | done |
-| 067 | Locked terminal | in-progress |
+| 067 | Locked terminal | done |
 | 068 | Director guide, timeline file and frames by event | draft |
 | 069 | Quality gate with calibrated checks | draft |
 | 070 | Independent reviewer and one fix round | draft |

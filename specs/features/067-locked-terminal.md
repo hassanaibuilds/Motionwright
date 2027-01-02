@@ -1,7 +1,7 @@
 ---
 id: 067
 title: Locked terminal
-status: in-progress # draft | approved | in-progress | done
+status: done # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -82,14 +82,14 @@ Fail closed
 - If the app itself crashes, the helper ends the command. A program that detached in the last third of a second before the crash can be missed; it stays locked in.
 - Ending a hostile program that replaces itself very fast is a race. It held in every try, but it is not a guarantee. When the app notices that something got away, the terminal stays off until the app starts again, and says so.
 - `dash` and `ksh` do not work in a command: the lock keeps them for its own guard.
-- After a command, files nobody may read get normal access back. A folder nested too deeply to open stays where it is; it is not in restore points, and the agent is told.
+- After a command, files nobody may read get normal access back. A folder nested too deeply to open stays where it is; its parent folder is not in restore points, so "Go back" does not undo changes there. The agent is told after a command, but the user does not see it yet.
 
 ## Found while building
 
 - Claude Code gave up on any app tool after 60 seconds and moved it to the background after 120. Both limits are now raised (`mcp-config.ts`, `adapter.ts`), which also helps other slow app tools.
 - macOS says "yes, you may signal it" for anyone's program that has just ended. The clean-up once ended strangers' groups because of it; now a group is ended only when the group itself was confirmed (`watch.test.ts`).
 - An independent review tried to get out and found five ways (links through cloned folders, outliving the guard, blocking "Go back", moving protected folders in, shared memory) and, on recheck, a self-replacing program. These have tests (`review-escapes.test.ts`).
-- The third review found three more: the tidy step deleted folders with long paths (also the user's own), the clean-up could in rare cases pick a stranger's group, and a program could still outlive the command. Now the tidy step never deletes, and the stopping happens inside the lock, by a small helper that alone has that right. macOS checks every stop itself, so a stranger cannot be hit.
+- The third review found three more: the tidy step deleted folders with long paths (also the user's own), the clean-up could in rare cases pick a stranger's group, and a program could still outlive the command. Now the tidy step never deletes, and the stopping happens inside the lock, by a small helper that alone has that right. macOS checks every stop itself, so a stranger cannot be hit. The fourth review passed.
 
 ## Not checked
 
