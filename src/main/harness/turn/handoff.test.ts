@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { mkdir, mkdtemp, realpath, symlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { ChatBlock } from '@shared/chat-blocks'
@@ -61,11 +63,18 @@ describe('spec 101: a fresh start of the engine session', () => {
   })
 
   it('tells the agent its folder and the date every turn', async () => {
-    const { rig, s, engine } = await twoTurns()
-    expect(engine.turns[0]?.bearings).toContain(
-      `Project folder: ${join(rig.dataDir, 'sessions', s.id, 'work')}`,
-    )
+    const { engine } = await twoTurns()
+    expect(engine.turns[0]?.bearings).toMatch(/^Project folder: .*[\\/]work$/m)
     expect(engine.turns[0]?.bearings).toMatch(/^Today: \d{4}-\d\d-\d\d$/m)
+  })
+
+  it('names the real folder when the data folder is a link', async () => {
+    const real = await realpath(await mkdtemp(join(tmpdir(), 'mw-real-')))
+    const link = `${real}-link`
+    await mkdir(join(real, 'work'))
+    await symlink(real, link, 'junction')
+    const { engine } = await twoTurns(big(1), { sessionDir: () => link })
+    expect(engine.turns[0]?.bearings).toContain(`Project folder: ${join(real, 'work')}\n`)
   })
 
   it('keeps the session after a turn that did not end well', async () => {

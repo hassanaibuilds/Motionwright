@@ -1,3 +1,4 @@
+import { realpath } from 'node:fs/promises'
 import { TERMINAL_JOB_STATUSES } from '@shared/jobs'
 import type { Job } from '@shared/jobs'
 import type { Session } from '@shared/sessions'
@@ -27,6 +28,9 @@ export const pendingWaits = async (
   return ids.length - ended.length
 }
 
+/** The folder behind any link: Claude Code checks its file tools against the real path only (spec 102). */
+const realFolder = (dir: string): Promise<string> => realpath(dir).catch(() => dir)
+
 /**
  * What every turn sends besides the prompt (spec 047 AC-12..AC-16): the session's pinned system prompt and
  * bearings rebuilt from the project record, the fresh `session.json`, the applied brand kit and the jobs it
@@ -53,7 +57,7 @@ export async function turnContext(
     brandKit,
     waitingJobs,
     memory,
-    folder: projectDir(deps.sessionDir(session.id)),
+    folder: await realFolder(projectDir(deps.sessionDir(session.id))),
     today: new Date(deps.now()).toLocaleDateString('en-CA'),
   })
   return { systemPrompt, parts, bearings: joinParts(parts) }
