@@ -8,6 +8,7 @@ export const EXPECTED_TOOLS = {
     'video_write',
     'video_render_draft',
     'video_render_final',
+    'video_look',
     'video_verify',
     'video_join',
     'video_transcribe',

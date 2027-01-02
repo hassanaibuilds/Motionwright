@@ -30,11 +30,11 @@ const escape = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCo
 const aspect = (cells: readonly SheetCell[]): number =>
   Math.max(1, ...cells.map((c) => (c.width && c.height ? c.height / c.width : 1)))
 
-const sheetSize = (cells: readonly SheetCell[], columns: number) => {
+const sheetSize = (cells: readonly SheetCell[], columns: number, cell: number) => {
   const rows = Math.max(1, Math.ceil(cells.length / columns))
   return {
-    width: columns * (CELL_WIDTH + GAP),
-    height: rows * (Math.ceil(CELL_WIDTH * aspect(cells)) + LABEL_HEIGHT + GAP),
+    width: columns * (cell + GAP),
+    height: rows * (Math.ceil(cell * aspect(cells)) + LABEL_HEIGHT + GAP),
   }
 }
 
@@ -42,18 +42,22 @@ const sheetSize = (cells: readonly SheetCell[], columns: number) => {
  * A static page laying the cells out in a grid CONTACT_SHEET_WIDTH wide, each with its label under it
  * (time, page number or pixel size). Local file srcs only; escapes labels.
  */
-export function contactSheetHtml(cells: readonly SheetCell[], columns: number): string {
+export function contactSheetHtml(
+  cells: readonly SheetCell[],
+  columns: number,
+  cell = CELL_WIDTH,
+): string {
   const items = cells
     .map((c) => {
-      const w = c.width && c.width < CELL_WIDTH ? c.width : CELL_WIDTH
+      const w = c.width && c.width < cell ? c.width : cell
       const src = escape(pathToFileURL(c.src).href)
       return `<figure><img src="${src}" width="${w}" alt=""><figcaption>${escape(c.label)}</figcaption></figure>`
     })
     .join('')
   const style = `html,body{margin:0;background:#202024;color:#f4f4f5;font:14px sans-serif}
-main{display:grid;grid-template-columns:repeat(${columns},${CELL_WIDTH}px);gap:${GAP}px;padding:${GAP / 2}px}
+main{display:grid;grid-template-columns:repeat(${columns},${cell}px);gap:${GAP}px;padding:${GAP / 2}px}
 figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
-img{max-width:${CELL_WIDTH}px;height:auto;background:repeating-conic-gradient(#3a3a40 0 25%,#2a2a30 0 50%) 0 0/16px 16px}
+img{max-width:${cell}px;height:auto;background:repeating-conic-gradient(#3a3a40 0 25%,#2a2a30 0 50%) 0 0/16px 16px}
 figcaption{height:${LABEL_HEIGHT}px;line-height:${LABEL_HEIGHT}px}`
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${OFFLINE_CSP}"><style>${style}</style></head><body><main>${items}</main></body></html>`
 }
@@ -65,16 +69,18 @@ export async function makeContactSheet(
     browser: string
     cells: readonly SheetCell[]
     columns: number
+    /** Width of one picture. */
+    cell?: number
     out: string
     signal: AbortSignal
   },
 ): Promise<string> {
   await mkdir(dirname(req.out), { recursive: true })
   const page = join(dirname(req.out), 'contact-sheet.html')
-  await writeFile(page, contactSheetHtml(req.cells, req.columns))
+  await writeFile(page, contactSheetHtml(req.cells, req.columns, req.cell))
   const profileDir = await mkdtemp(join(tmpdir(), 'mw-sheet-'))
   try {
-    const canvas = sheetSize(req.cells, req.columns)
+    const canvas = sheetSize(req.cells, req.columns, req.cell ?? CELL_WIDTH)
     const args = screenshotArgs({ page, out: req.out, profileDir, canvas })
     const r = await host.run({ file: req.browser, args }, { signal: req.signal })
     if (r.code !== 0) {

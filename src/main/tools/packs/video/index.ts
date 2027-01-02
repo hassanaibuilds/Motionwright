@@ -10,6 +10,7 @@ import { createVideoTranscribeRunner } from './broll-transcribe'
 import type { Transcriber } from '../audio/ports'
 import { createVideoJoinRunner } from './join-runner'
 import { videoJoinTool } from './join-tool'
+import { videoLookTool } from './look'
 import { createVideoRenderRunner } from './runner'
 import { VIDEO_SKILL } from './skill'
 import {
@@ -31,6 +32,7 @@ export const createVideoPack = (
     videoWriteTool,
     videoRenderDraftTool,
     videoRenderFinalTool,
+    videoLookTool(host),
     videoVerifyTool(host),
     videoJoinTool,
     videoTranscribeTool,

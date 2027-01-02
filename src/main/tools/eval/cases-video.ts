@@ -22,6 +22,8 @@ export const VIDEO_CASES: readonly CaseRow[] = [
   ['render the final 1080p version', 'video_render_final'],
   ['check the video for text overflow and safe area problems', 'video_verify'],
   ['does the video timing look right, verify it', 'video_verify'],
+  ['look at the moment the logo appears, before rendering', 'video_look'],
+  ['show me that frame at phone size', 'video_look'],
   ['join the video parts into one long video', 'video_join'],
   ['put all the segments together with the voiceover', 'video_join'],
   ['merge the scenes into a single 10 minute video', 'video_join'],

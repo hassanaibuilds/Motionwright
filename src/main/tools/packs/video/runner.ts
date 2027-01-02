@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { VIDEO_TARGETS } from '@shared/design-targets'
+import { TIMES_FILE } from '@shared/timeline'
+import { applyTimeline } from '../../../timeline/apply'
 import { defineRunner } from '../../types'
 import type { JobRunContext, JobRunner } from '../../types'
 import type { CreativeHost } from '../../../verify/host'
@@ -19,7 +21,15 @@ import {
 
 export const VIDEO_RENDER_KIND = 'video.render'
 const SOURCE = /\.(html|css|js|mjs|svg|json)$/i
-const NOT_SOURCE = new Set(['renders', 'audio', 'assets', 'libs', 'segments', 'composition.json'])
+const NOT_SOURCE = new Set([
+  'renders',
+  'audio',
+  'assets',
+  'libs',
+  'segments',
+  'composition.json',
+  TIMES_FILE,
+])
 
 /** Composition files relative to the session folder, index.html first (the version `source`). */
 async function sourcesOf(sessionDir: string, root: string): Promise<string[]> {
@@ -41,7 +51,7 @@ async function captionsOf(root: string): Promise<string[]> {
   return meta?.success && meta.data.audio && existsSync(captions) ? [captions] : []
 }
 
-const secondsOf = async (root: string): Promise<number | undefined> => {
+export const secondsOf = async (root: string): Promise<number | undefined> => {
   const html = await readFile(join(root, 'index.html'), 'utf8').catch(() => '')
   const n = Number(
     /data-composition-id[^>]*?data-duration="([\d.]+)"|data-duration="([\d.]+)"[^>]*?data-composition-id/
@@ -56,7 +66,15 @@ async function render(host: CreativeHost, p: VideoRenderPayload, ctx: JobRunCont
   const found = await hyperframesTools(ctx.modulePath)
   if (!found.ok) throw new Error(found.error)
   const target = VIDEO_TARGETS[p.target]
-  const root = segmentRoot(workDir(ctx.sessionDir, 'video', p.name), p.segment)
+  const videoRoot = workDir(ctx.sessionDir, 'video', p.name)
+  const root = segmentRoot(videoRoot, p.segment)
+  await applyTimeline({
+    root: videoRoot,
+    dir: root,
+    segment: p.segment,
+    sessionId: p.sessionId,
+    outputs: ctx.outputs,
+  })
   const outFile = join(root, 'renders', alphaFileName(p.stage, p.alpha))
   await mkdir(join(root, 'renders'), { recursive: true })
   const args = [
