@@ -32,9 +32,12 @@ function setup(
 /** A runner that never finishes until its signal aborts. */
 const hanging = (calls: CleanupRunInput[]) => (input: CleanupRunInput) => {
   calls.push(input)
-  return new Promise<CleanupRunOutcome>((resolve) =>
-    input.signal.addEventListener('abort', () => resolve({ ok: false, error: 'Stopped' })),
-  )
+  return new Promise<CleanupRunOutcome>((resolve) => {
+    const stop = (): void => resolve({ ok: false, error: 'Stopped' })
+    // Like the real runner: on a busy computer the time can be up before it starts.
+    if (input.signal.aborted) return stop()
+    input.signal.addEventListener('abort', stop)
+  })
 }
 
 describe('dictation cleanup service', () => {
