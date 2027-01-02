@@ -38,7 +38,7 @@ Earlier specs (001–045) described the generation-based app and were removed on
 | 069 | Quality gate with calibrated checks               | done        |
 | 070 | Independent reviewer and one fix round            | done        |
 | 071 | Browser for research                              | done        |
-| 072 | Remake the intro (proof of the core)              | approved    |
+| 072 | Remake the intro (proof of the core)              | in progress |
 
 ## Skills mapped to the workflow (Matt Pocock, in `.claude/skills/`)
 

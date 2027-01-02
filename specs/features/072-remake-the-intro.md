@@ -1,7 +1,7 @@
 ---
 id: 072
 title: Remake the intro (proof of the core)
-status: approved # draft | approved | in-progress | done
+status: in-progress # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -51,7 +51,7 @@ This is a test of the core, not work on one type of video. Nothing may be added 
 
 - [ ] Test 3: the new intro is "Passed" by the gate and the reviewer
 - [ ] Test 3: the owner prefers it in the blind comparison
-- [ ] The page, file names and file details do not give away which is which
+- [x] The page, file names and file details do not give away which is which
 - [ ] Test 14: each pair is compared, and every guide line kept or removed has its reason
 - [ ] Test 4: done with the owner's prompts, or listed as open
 - [ ] The report names all tries, the time and tokens used, what was not checked, and where the owner and the reviewer disagreed
@@ -61,10 +61,10 @@ This is a test of the core, not work on one type of video. Nothing may be added 
 
 ## Prior art (stars and licences checked 2027-01-02)
 
-| Candidate | Licence, stars | Choice |
-| --- | --- | --- |
-| [cinetic](https://github.com/Leonxlnx/cinetic) `evals/evals.json` | MIT, 17.3k | **Use** 3 of its 7 briefs, with credit |
-| HyperFrames `compare`, `diff` | installed | No: they compare pictures, not which video is preferred |
+| Candidate                                                         | Licence, stars | Choice                                                  |
+| ----------------------------------------------------------------- | -------------- | ------------------------------------------------------- |
+| [cinetic](https://github.com/Leonxlnx/cinetic) `evals/evals.json` | MIT, 17.3k     | **Use** 3 of its 7 briefs, with credit                  |
+| HyperFrames `compare`, `diff`                                     | installed      | No: they compare pictures, not which video is preferred |
 
 The blind page itself is a few lines of our own.
 
@@ -78,12 +78,16 @@ New abilities, plugins, long videos, tuning for this intro.
 
 ## Tasks
 
-- [ ] 1. Blind comparison script
-- [ ] 2. Collect the brief and render the old intro again from a copy
+- [x] 1. Blind comparison script
+- [x] 2. Collect the brief and render the old intro again from a copy
 - [ ] 3. The remake, up to 3 tries
 - [ ] 4. The owner's blind choice
 - [ ] 5. Guide with and without, 6 videos
 - [ ] 6. Report, guide clean-up, closing 065
+
+## State (2027-01-02)
+
+Prepared, no video made yet. `pnpm compare:blind <film> <film> --out <folder>` works. The brief is collected and the old intro is rendered again at 30 fps from a copy; both are kept outside the repo. Everything else waits for the points below.
 
 ## Needed from the owner
 
