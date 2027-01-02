@@ -2,6 +2,7 @@ import { TERMINAL_JOB_STATUSES } from '@shared/jobs'
 import type { Job } from '@shared/jobs'
 import type { Session } from '@shared/sessions'
 import { recentVideos } from '../../project/history'
+import { projectDir } from '../../project/paths'
 import { readRecord } from '../../project/record'
 import { buildSystemPrompt, sessionSystemPrompt } from '../prompt/system-prompt'
 import { buildBearings } from './bearings'
@@ -51,6 +52,7 @@ export async function turnContext(
     brandKit,
     waitingJobs,
     memory,
+    folder: projectDir(deps.sessionDir(session.id)),
     today: new Date(deps.now()).toLocaleDateString('en-CA'),
   })
   return { systemPrompt, bearings }

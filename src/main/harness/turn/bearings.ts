@@ -22,6 +22,8 @@ export type BearingsInput = {
   waitingJobs?: Pick<Job, 'id' | 'label' | 'status'>[]
   /** The date, for schedules and facts; the app's rules are fixed text and hold none (spec 101). */
   today?: string
+  /** Full path of the project folder: some file tools ask for full paths. */
+  folder?: string
   /** Memory index lines from `memoryIndexText` (already escaped and capped); undefined = no section. */
   memory?: string
 }
@@ -76,6 +78,7 @@ export const buildBearings = (input: BearingsInput): string => {
   const notices = [...(input.notices ?? []), ...(chars > RECORD_LONG ? [tooLong(chars)] : [])]
   return [
     ...(input.today ? [`Today: ${input.today}`] : []),
+    ...(input.folder ? [`Project folder: ${input.folder}`] : []),
     ...section('Project notices:', notices.map(escapeTags)),
     `DIRECTION.md:\n${escapeTags(direction.trim()) || '(empty)'}`,
     `DECISIONS.md:\n${escapeTags(decisions.trim()) || '(empty)'}`,

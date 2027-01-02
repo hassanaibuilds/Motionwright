@@ -10,25 +10,29 @@ import type { TurnDeps } from './types'
 
 /**
  * Tokens of engine memory above which a chat starts fresh (spec 101). Every model call reads the whole memory
- * again, so a long chat costs far more than the work in it. A new start is about 10,000.
+ * again. A new start is about 15,000, and the agent then reads the files it works on again: measured, a limit
+ * of 30,000 cost as much as it saved.
  */
-export const FRESH_START_ABOVE = 30_000
+export const FRESH_START_ABOVE = 45_000
+/** After a break the engine's cache is gone and the whole memory is paid in full, so a fresh start pays sooner. */
+export const FRESH_START_AFTER_BREAK = 25_000
+const BREAK_MS = 60 * 60_000
 const PICTURES_MAX = 5
 const MENTIONS_MAX = 10
 const JOBS_MAX = 8
 
 export type Handoff = { transcript: string; prompt: string; images: ModelImage[] }
 
-type HandoffDeps = Pick<TurnDeps, 'catalog' | 'jobs' | 'resolveInput'>
+type HandoffDeps = Pick<TurnDeps, 'catalog' | 'jobs' | 'resolveInput' | 'now'>
 
 /**
  * Whether the next turn starts a new engine session. Only after a turn that ended well (`engineContext` is
  * saved by those alone), and never while the user interrupts or retries: then the engine's own memory of the
  * unfinished step matters.
  */
-const wantsFreshStart = (session: Session, batch: Batch): boolean =>
+const wantsFreshStart = (session: Session, batch: Batch, idle: number): boolean =>
   session.engineSessionId !== undefined &&
-  (session.engineContext ?? 0) > FRESH_START_ABOVE &&
+  (session.engineContext ?? 0) > (idle > BREAK_MS ? FRESH_START_AFTER_BREAK : FRESH_START_ABOVE) &&
   !batch.retry &&
   !batch.items.some((i) => i.mode === 'interrupt')
 
@@ -108,7 +112,8 @@ export async function handoffFor(
   batch: Batch,
   before: readonly ChatBlock[],
 ): Promise<Handoff | undefined> {
-  if (!wantsFreshStart(session, batch)) return undefined
+  const lastTurn = before.findLast((b) => b.type === 'turn')?.endedAt ?? deps.now()
+  if (!wantsFreshStart(session, batch, deps.now() - lastTurn)) return undefined
   try {
     const input = await earlierInput(deps, session, before)
     const jobs = await finishedJobs(deps, before)

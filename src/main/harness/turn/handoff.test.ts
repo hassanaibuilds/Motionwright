@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { ChatBlock } from '@shared/chat-blocks'
 import type { ToolManifest } from '@shared/tools/manifest'
 import { createFakeEngine } from '../../engine/fake'
-import { FRESH_START_ABOVE } from './handoff'
+import { FRESH_START_ABOVE, FRESH_START_AFTER_BREAK } from './handoff'
 import { EARLIER_MAX, RECENT_MAX, handoffText } from './handoff-text'
 import { makeJob } from './test-fakes'
 import { createRunnerRig } from './test-setup'
@@ -45,6 +46,26 @@ describe('spec 101: a fresh start of the engine session', () => {
     await rig.runner.idle(s.id)
     expect(engine.turns[1]?.engineSessionId).toBe(engine.turns[0]?.newEngineSessionId)
     expect(engine.turns[1]?.transcript).toBeUndefined()
+  })
+
+  it('starts fresh sooner after a break of more than an hour', async () => {
+    const start = { now: 1_000 }
+    const engine = big(FRESH_START_AFTER_BREAK + 1)
+    const { rig, s } = await twoTurns(engine, { now: () => start.now })
+    for (const wait of [59, 61]) {
+      start.now += wait * 60_000
+      await rig.runner.send(s.id, { text: 'next' }, 'queue')
+      await rig.runner.idle(s.id)
+    }
+    expect(engine.turns.map((t) => t.engineSessionId !== undefined)).toEqual([false, true, false])
+  })
+
+  it('tells the agent its folder and the date every turn', async () => {
+    const { rig, s, engine } = await twoTurns()
+    expect(engine.turns[0]?.bearings).toContain(
+      `Project folder: ${join(rig.dataDir, 'sessions', s.id, 'work')}`,
+    )
+    expect(engine.turns[0]?.bearings).toMatch(/^Today: \d{4}-\d\d-\d\d$/m)
   })
 
   it('keeps the session after a turn that did not end well', async () => {
