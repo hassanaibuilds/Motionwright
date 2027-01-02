@@ -39,6 +39,7 @@ Earlier specs (001–045) described the generation-based app and were removed on
 | 070 | Independent reviewer and one fix round            | done        |
 | 071 | Browser for research                              | done        |
 | 072 | Remake the intro (proof of the core)              | in progress |
+| 101 | Fewer tokens for the same result                  | done        |
 
 ## Skills mapped to the workflow (Matt Pocock, in `.claude/skills/`)
 
