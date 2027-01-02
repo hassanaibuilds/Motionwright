@@ -12,6 +12,7 @@ describe('spec 050 AC-30 app settings schema', () => {
       memory: 'on',
       continueAfterBreak: true,
       claudeUse: 'balanced',
+      claudeEffort: 'medium',
     })
   })
   it('settings:update takes any one key, including voicePackSkipped, and refuses an empty patch', () => {

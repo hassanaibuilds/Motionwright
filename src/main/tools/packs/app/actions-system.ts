@@ -61,7 +61,7 @@ export const SETTINGS_ACTIONS: Record<string, ActionDef> = {
   change_settings: {
     channel: 'settings:update',
     tier: settingsTier,
-    hint: '{ researchEnabled?, maxConcurrentTurns?, voicePackSkipped?, memory? (on | read-only | off), continueAfterBreak?, claudeUse? (balanced | saver | account) }',
+    hint: '{ researchEnabled?, maxConcurrentTurns?, voicePackSkipped?, memory? (on | read-only | off), continueAfterBreak?, claudeUse? (balanced | saver | account), claudeEffort? (low | medium | high | xhigh) }',
     say: (input) =>
       `Change settings: ${Object.entries(input)
         .map(([k, v]) => `${k} to ${JSON.stringify(v)}`)

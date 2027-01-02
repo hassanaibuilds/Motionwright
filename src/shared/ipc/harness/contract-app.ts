@@ -4,7 +4,12 @@ import {
   DictationSettingsPatch,
   defaultDictationSettings,
 } from '../../dictation/settings'
-import { ClaudeUse, DEFAULT_CLAUDE_USE } from '../../claude-use'
+import {
+  ClaudeEffort,
+  ClaudeUse,
+  DEFAULT_CLAUDE_EFFORT,
+  DEFAULT_CLAUDE_USE,
+} from '../../claude-use'
 import { MemoryMode } from '../../memory'
 import { DEFAULT_MAX_CONCURRENT_TURNS } from '../../sessions'
 import { MAX_CONCURRENT_TURNS_LIMIT } from '../../settings'
@@ -35,6 +40,8 @@ export const AppSettings = z.object({
   continueAfterBreak: z.boolean().default(true),
   /** Which Claude models the app uses (spec 102). */
   claudeUse: ClaudeUse.default(DEFAULT_CLAUDE_USE),
+  /** How much Claude thinks while it directs (spec 102). */
+  claudeEffort: ClaudeEffort.default(DEFAULT_CLAUDE_EFFORT),
 })
 export type AppSettings = z.infer<typeof AppSettings>
 
@@ -52,6 +59,7 @@ export const AppSettingsPatch = z
     memory: MemoryMode,
     continueAfterBreak: z.boolean(),
     claudeUse: ClaudeUse,
+    claudeEffort: ClaudeEffort,
   })
   .partial()
   .refine((p) => Object.keys(p).length > 0, { message: 'Change at least one setting.' })

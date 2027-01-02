@@ -1,14 +1,14 @@
-import type { ClaudeUse } from '@shared/claude-use'
+import type { ClaudeEffort, ClaudeUse } from '@shared/claude-use'
 
 /** What a call to Claude is for. */
 export type ClaudeJob = 'direct' | 'review' | 'chore' | 'sort' | 'search'
 
 export type ModelChoice = {
-  /** An alias of Claude Code, so a newer model of the same size is used by itself. */
-  model: 'opus' | 'sonnet' | 'haiku'
-  effort: 'low' | 'medium' | 'high'
+  /** An alias of Claude Code, so a newer model of the same size is used by itself. Absent: the account's model. */
+  model?: 'opus' | 'sonnet' | 'haiku'
+  effort: ClaudeEffort
   /** Answers when the account does not have the model or it is overloaded. */
-  fallback: 'opus' | 'sonnet' | 'haiku'
+  fallback?: 'opus' | 'sonnet' | 'haiku'
 }
 
 const OPUS: ModelChoice = { model: 'opus', effort: 'medium', fallback: 'sonnet' }
@@ -35,9 +35,22 @@ const TABLE: Record<ClaudeUse, Record<ClaudeJob, ModelChoice | undefined>> = {
 
 export const modelFor = (use: ClaudeUse, job: ClaudeJob): ModelChoice | undefined => TABLE[use][job]
 
-/** The flags of Claude Code for a choice; none for the account's own model. */
+/** The model that directs, thinking as much as the user chose (`keepModel`: the account's or a pinned model). */
+export const directorChoice = (
+  use: ClaudeUse,
+  effort: ClaudeEffort,
+  keepModel = false,
+): ModelChoice => ({ ...(keepModel ? undefined : modelFor(use, 'direct')), effort })
+
+/** The flags of Claude Code for a choice; what a choice leaves out stays as the account has it. */
 export const modelArgs = (c: ModelChoice | undefined): string[] =>
-  c ? ['--model', c.model, '--effort', c.effort, '--fallback-model', c.fallback] : []
+  c
+    ? [
+        ...(c.model ? ['--model', c.model] : []),
+        ...['--effort', c.effort],
+        ...(c.fallback ? ['--fallback-model', c.fallback] : []),
+      ]
+    : []
 
 /**
  * For calls that end within a minute: what Claude stores is kept 5 minutes instead of an hour, which costs

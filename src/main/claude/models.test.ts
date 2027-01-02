@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ClaudeUse } from '@shared/claude-use'
-import { modelArgs, modelFor } from './models'
+import { ClaudeEffort, ClaudeUse } from '@shared/claude-use'
+import { directorChoice, modelArgs, modelFor } from './models'
 
 describe('which model does what (spec 102)', () => {
   it('lets Opus direct and small models do the simple work', () => {
@@ -18,6 +18,17 @@ describe('which model does what (spec 102)', () => {
     expect(modelFor('account', 'direct')).toBeUndefined()
     expect(modelFor('account', 'chore')).toBeUndefined()
     expect(modelArgs(undefined)).toEqual([])
+  })
+
+  it('directs with the effort the user chose, and only the director', () => {
+    for (const effort of ClaudeEffort.options) {
+      expect(modelArgs(directorChoice('balanced', effort))).toEqual([
+        ...['--model', 'opus', '--effort', effort, '--fallback-model', 'sonnet'],
+      ])
+      expect(modelArgs(directorChoice('account', effort))).toEqual(['--effort', effort])
+      expect(modelArgs(directorChoice('balanced', effort, true))).toEqual(['--effort', effort])
+    }
+    expect(modelFor('balanced', 'review')?.effort).toBe('medium')
   })
 
   it('always names another model to fall back to', () => {

@@ -26,3 +26,16 @@ export const CLAUDE_USE_OPTIONS: { value: ClaudeUse; label: string; description:
       'Everything creative and simple runs on the model your Claude account starts with.',
   },
 ]
+
+/** How much Claude thinks while it makes something (spec 102). Claude Code's `max` is left out: it can use up a small plan. */
+export const ClaudeEffort = z.enum(['low', 'medium', 'high', 'xhigh'])
+export type ClaudeEffort = z.infer<typeof ClaudeEffort>
+
+export const DEFAULT_CLAUDE_EFFORT: ClaudeEffort = 'medium'
+
+export const CLAUDE_EFFORT_OPTIONS: { value: ClaudeEffort; label: string }[] = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium (default)' },
+  { value: 'high', label: 'High' },
+  { value: 'xhigh', label: 'Extra high' },
+]

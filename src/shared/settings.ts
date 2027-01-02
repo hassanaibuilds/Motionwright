@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ClaudeUse, DEFAULT_CLAUDE_USE } from './claude-use'
+import { ClaudeEffort, ClaudeUse, DEFAULT_CLAUDE_EFFORT, DEFAULT_CLAUDE_USE } from './claude-use'
 import { DictationSettings, defaultDictationSettings } from './dictation/settings'
 import { MemoryMode } from './memory'
 
@@ -29,6 +29,8 @@ export const Settings = z.object({
   continueAfterBreak: z.boolean().default(true),
   /** Which Claude models the app uses (spec 102). */
   claudeUse: ClaudeUse.default(DEFAULT_CLAUDE_USE),
+  /** How much Claude thinks while it directs (spec 102). */
+  claudeEffort: ClaudeEffort.default(DEFAULT_CLAUDE_EFFORT),
   /** User memory (spec 055 AC-11). */
   memory: MemoryMode.default('on'),
   /** Voice dictation (spec 060). Defaults keep settings files written before this key loading. */
@@ -46,6 +48,7 @@ export const defaultSettings: Settings = {
   turns: { maxConcurrent: DEFAULT_TURNS },
   continueAfterBreak: true,
   claudeUse: DEFAULT_CLAUDE_USE,
+  claudeEffort: DEFAULT_CLAUDE_EFFORT,
   memory: 'on',
   dictation: defaultDictationSettings,
 }

@@ -2,7 +2,12 @@ import type { ReactNode } from 'react'
 import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Switch } from '@astryxdesign/core/Switch'
-import { CLAUDE_USE_OPTIONS, ClaudeUse } from '@shared/claude-use'
+import {
+  CLAUDE_EFFORT_OPTIONS,
+  CLAUDE_USE_OPTIONS,
+  ClaudeEffort,
+  ClaudeUse,
+} from '@shared/claude-use'
 import type { AppSettings, AppSettingsPatch } from '@shared/ipc/harness/contract-app'
 import { MemoryMode } from '@shared/memory'
 import { MEMORY_MODE_OPTIONS } from '../../lib/memory/memory-view'
@@ -62,6 +67,22 @@ export function GeneralSettings({ settings, onChange, isSaving = false }: Props)
               />
             ))}
           </RadioList>
+        }
+      />
+      <SettingsRow
+        title="Effort"
+        description="How much Claude thinks while it makes your videos and images. Higher can help with difficult work, but is slower and uses more of your plan. Changes apply from the next message."
+        control={
+          <Selector
+            label="Effort"
+            options={CLAUDE_EFFORT_OPTIONS}
+            value={settings.claudeEffort}
+            isDisabled={isSaving}
+            onChange={(v) => {
+              const effort = ClaudeEffort.safeParse(v)
+              if (effort.success) onChange({ claudeEffort: effort.data })
+            }}
+          />
         }
       />
       <SettingsRow

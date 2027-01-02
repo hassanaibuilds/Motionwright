@@ -80,6 +80,7 @@ export function settingsBackend(store: SettingsStore): SettingsBackend {
         memory: s.memory,
         continueAfterBreak: s.continueAfterBreak,
         claudeUse: s.claudeUse,
+        claudeEffort: s.claudeEffort,
       }
     },
     write: async (next) => {
@@ -92,6 +93,7 @@ export function settingsBackend(store: SettingsStore): SettingsBackend {
         memory: next.memory,
         continueAfterBreak: next.continueAfterBreak,
         claudeUse: next.claudeUse,
+        claudeEffort: next.claudeEffort,
       }))
     },
   }
