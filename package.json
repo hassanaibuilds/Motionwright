@@ -21,6 +21,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "pack:voices": "node scripts/build-voice-pack.mjs",
+    "compare:blind": "node scripts/compare-blind/index.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "test:pending": "MW_PENDING=1 vitest run --passWithNoTests"
   },
