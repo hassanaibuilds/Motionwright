@@ -77,14 +77,28 @@ export function TurnLine({ block }: { block: Of<'turn'> }): ReactNode {
   )
 }
 
+const PICTURE = 'calc(var(--spacing-10) * 6)'
+
 export function ResearchLine({ block }: { block: Of<'research'> }): ReactNode {
+  const page = block.title ?? block.url ?? block.query
   const what =
     block.kind === 'search'
-      ? `Searched “${block.query}”`
-      : `Read ${block.title ?? block.url ?? block.query}`
+      ? `Searched “${block.query}” · ${block.sources.length} sources`
+      : `${block.picture ? 'Looked at' : 'Read'} ${page}`
   return (
     <Stack gap={0.5}>
-      <Text type="supporting">{`${what} · ${block.sources.length} sources`}</Text>
+      <Text type="supporting">{what}</Text>
+      {block.picture && (
+        <>
+          <Text type="supporting">{block.url}</Text>
+          <img
+            src={block.picture}
+            alt={`Picture of the web page ${page}`}
+            loading="lazy"
+            style={{ width: PICTURE, height: 'auto', borderRadius: 'var(--radius-md)' }}
+          />
+        </>
+      )}
       {block.error && <Text type="supporting">{block.error}</Text>}
     </Stack>
   )

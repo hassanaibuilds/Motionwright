@@ -72,7 +72,7 @@ export type HarnessDeps = {
   /** Test seams: replace the live engines of the audio pack and the web access of the research pack. */
   packPorts?: {
     audio?: { tools: AudioToolDeps; runners: AudioRunnerDeps }
-    research?: Pick<ResearchDeps, 'searcher' | 'fetcher'>
+    research?: Pick<ResearchDeps, 'searcher' | 'fetcher'> & Partial<Pick<ResearchDeps, 'browser'>>
   }
   /** On-device dictation (spec 060); without it the `dictation:*` channels answer "not built yet". */
   speech?: SpeechDeps

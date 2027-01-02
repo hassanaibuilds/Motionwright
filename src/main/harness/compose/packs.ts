@@ -47,7 +47,7 @@ export function composePacks(
   brandPorts: BrandPorts,
   /** Absent where the terminal does not exist (spec 067). */
   terminal?: PackDefinition,
-): PackDefinition[] {
+): { packs: PackDefinition[]; stop: () => Promise<void> } {
   const userTexts = async (sessionId: string): Promise<string[]> => {
     const { blocks } = await core.chat.read(sessionId)
     return blocks.flatMap((b) => (b.type === 'text' && b.role === 'user' ? [b.text] : []))
@@ -87,7 +87,7 @@ export function composePacks(
     isEnabled: async () => deps.settings.current().researchEnabled,
     userTexts,
   })
-  return [
+  const packs = [
     studio,
     jobs,
     createVideoPack(host, (fakeAudio ?? liveAudio).runners.transcriber, userTexts),
@@ -107,4 +107,5 @@ export function composePacks(
     app,
     ...(deps.extraPacks ?? []),
   ]
+  return { packs, stop: () => liveResearch.browser.stop() }
 }

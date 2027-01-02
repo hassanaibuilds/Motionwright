@@ -1,6 +1,9 @@
 import { lookup } from 'node:dns/promises'
 import { createClaudeSearcher } from './claude-searcher'
-import { createPageFetcher } from './live-fetcher'
+import { createResearchBrowser } from '../../../browser/browser'
+import type { ResearchBrowser } from '../../../browser/browser'
+import { createLiveRobots, createPageFetcher } from './live-fetcher'
+import type { Resolver } from './guard'
 import type { PageFetcher, Searcher } from './ports'
 import { createNodeTransport } from './transport'
 
@@ -12,17 +15,22 @@ export function createLiveResearch(o: {
   claudePath: () => Promise<string | undefined>
   env: () => NodeJS.ProcessEnv
   appVersion: string
-}): { searcher: Searcher; fetcher: PageFetcher } {
+}): { searcher: Searcher; fetcher: PageFetcher; browser: ResearchBrowser } {
   const userAgent = `Motionwright/${o.appVersion}`
+  const resolve: Resolver = (host) => lookup(host, { all: true })
+  const options = { userAgent, resolve, transport: createNodeTransport(userAgent) }
   return {
     searcher: createClaudeSearcher({ claudePath: o.claudePath, env: o.env }),
     fetcher: {
-      fetch: (url, signal) =>
-        createPageFetcher({
-          userAgent,
-          resolve: (host) => lookup(host, { all: true }),
-          transport: createNodeTransport(userAgent),
-        }).fetch(url, signal),
+      fetch: (url, signal) => createPageFetcher(options).fetch(url, signal),
     },
+    browser: createResearchBrowser({
+      resolve,
+      userAgent,
+      refuse: async (url, signal) => {
+        const may = await createLiveRobots(options).check(url, signal)
+        return may.ok ? undefined : may.error
+      },
+    }),
   }
 }

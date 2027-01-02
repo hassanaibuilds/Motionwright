@@ -41,7 +41,13 @@ export const EXPECTED_TOOLS = {
     'audio_soundtrack',
   ],
   motion: ['motion_recipes_find', 'motion_recipe_read'],
-  research: ['research_search_web', 'research_fetch_page'],
+  research: [
+    'research_search_web',
+    'research_fetch_page',
+    'research_open_page',
+    'research_look_at_page',
+    'research_follow_link',
+  ],
   studio: ['studio_check_platform_metadata', 'studio_destination_presets'],
   jobs: [
     'jobs_cancel',

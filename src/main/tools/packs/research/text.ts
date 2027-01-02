@@ -6,6 +6,8 @@ import type { SearchResult } from '@shared/research'
 /** Per turn, keyed on `ctx.turnId`, counted under the pack's per-session lock (`lock.ts`). */
 export const MAX_SEARCHES_PER_TURN = 3
 export const MAX_PAGES_PER_TURN = 3
+/** Pages opened in the real browser, followed links included. */
+export const MAX_OPENS_PER_TURN = 10
 /** Longest page text the agent gets, cut at a paragraph. */
 export const PAGE_MAX = 8000
 export const TITLE_MAX = 200

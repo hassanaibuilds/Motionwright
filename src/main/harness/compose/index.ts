@@ -45,20 +45,20 @@ export async function createHarness(deps: HarnessDeps) {
     return assetsRef.current.elementService
   })
   const { pack: terminal, stop: stopTerminal } = composeTerminal(deps)
-  const packs = composePacks(deps, core, memory, appControl.pack, fonts.brandPorts, terminal)
+  const made = composePacks(deps, core, memory, appControl.pack, fonts.brandPorts, terminal)
   // The queue needs the outputs built in assets; assets read the queue only when called.
   const queueRef: { current?: ReturnType<typeof composeJobs> } = {}
   const lateQueue = () => {
-    if (!queueRef.current) throw new Error('The job queue is not ready yet.')
-    return queueRef.current
+    if (queueRef.current) return queueRef.current
+    throw new Error('The job queue is not ready yet.')
   }
   const assets = composeAssets(deps, core, busy, lateQueue)
   assetsRef.current = assets
   const brand = composeBrandChoices(deps, core, assets, fonts)
-  const queue = composeJobs(deps, core, assets, packs)
+  const queue = composeJobs(deps, core, assets, made.packs)
   queueRef.current = queue
   const late = createLateControl()
-  const tools = await composeTools(deps, core, assets, queue, packs, memory, late.control)
+  const tools = await composeTools(deps, core, assets, queue, made.packs, memory, late.control)
   const { runner, startResume, autoRetry, pauser, files, project } = composeTurns(
     deps,
     core,
@@ -133,7 +133,7 @@ export async function createHarness(deps: HarnessDeps) {
       autoRetry.stop()
       stopReviews?.()
       stopBusy?.()
-      await stopTerminal()
+      await Promise.all([stopTerminal(), made.stop()])
       await dictation?.stop()
       await queue.shutdown()
       await tools.platform.server.close()
