@@ -10,6 +10,7 @@ import { batchPrompt } from './batch-prompt'
 import type { Batch } from './batch-prompt'
 import { projectDir } from '../../project/paths'
 import { ensureRecord } from '../../project/record'
+import { handoffFor } from './handoff'
 import { runEngine } from './run-engine'
 import { recordBatch } from './record-batch'
 import { createStreamBlocks } from './stream-blocks'
@@ -107,15 +108,15 @@ export async function runTurn(
       const { serverName, url, token, allowedTools } = endpoint
       const input = { prompt: prompt.text, images: prompt.images, systemPrompt, bearings, signal }
       const mcp = { serverName, url, token, allowedTools }
-      const workingDir = projectDir(deps.sessionDir(sessionId))
       const r = await runEngine({
         session,
         engine: deps.engineFor(session),
-        input: { ...input, workingDir, mcp },
+        input: { ...input, workingDir: projectDir(deps.sessionDir(sessionId)), mcp },
         before,
         blocks,
         writer,
         newId: deps.newId,
+        handoff: await handoffFor(deps, session, batch, before),
         onStart: () => env.setRunning(sessionId, true),
       })
       outcome = r.outcome

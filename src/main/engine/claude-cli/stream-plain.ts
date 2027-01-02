@@ -25,6 +25,7 @@ export type ResultLine = {
     outputTokens?: number
     cachedTokens?: number
     storedTokens?: number
+    contextTokens?: number
   }
 }
 

@@ -20,8 +20,8 @@ export type TurnDeps = {
   bus: EventBus
   /** W2; one endpoint per turn, opened with the runner's turn id. */
   tools: ToolServer
-  /** `packLines` for the system prompt; `manifests` for the chat label of each tool (`ToolManifest.label`). */
-  catalog: Pick<Catalog, 'packLines' | 'manifests'>
+  /** `packLines` for the system prompt; `manifests` for the chat label of each tool (`ToolManifest.label`); `skillFor` for a fresh start. */
+  catalog: Pick<Catalog, 'packLines' | 'manifests' | 'skillFor'>
   jobs: Pick<JobQueue, 'get'>
   /** The engine for the session's `engine` id. */
   engineFor: (session: Session) => Engine

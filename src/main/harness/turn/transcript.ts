@@ -7,13 +7,13 @@ export const TRANSCRIPT_MAX = 64_000
 export const TRANSCRIPT_OMITTED = '…(earlier turns omitted)'
 
 /** Splits the chat into turns: each starts at a user `text` block (blocks before the first form one too). */
-const turnsOf = (blocks: readonly ChatBlock[]): string[] => {
-  const turns: string[][] = []
+export const turnsOf = (blocks: readonly ChatBlock[]): ChatBlock[][] => {
+  const turns: ChatBlock[][] = []
   for (const b of blocks) {
     if ((b.type === 'text' && b.role === 'user') || turns.length === 0) turns.push([])
-    turns.at(-1)?.push(...blockLines(b))
+    turns.at(-1)?.push(b)
   }
-  return turns.filter((t) => t.length > 0).map((t) => t.join('\n'))
+  return turns
 }
 
 /**
@@ -31,6 +31,8 @@ const turnsOf = (blocks: readonly ChatBlock[]): string[] => {
  */
 export const transcriptOf = (blocks: readonly ChatBlock[], limit = TRANSCRIPT_MAX): string => {
   const turns = turnsOf(blocks)
+    .map((t) => t.flatMap(blockLines).join('\n'))
+    .filter(Boolean)
   const whole = turns.join('\n')
   if (whole.length <= limit) return whole
   const kept: string[] = []

@@ -3,7 +3,7 @@ import type { FinishedJob } from './types'
 const escape = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-const jobEntry = (j: FinishedJob): string => {
+export const jobEntry = (j: FinishedJob): string => {
   const lines = [
     `<job id="${j.id}" status="${j.status}" kind="${j.kind}" label="${escape(j.label)}">`,
   ]

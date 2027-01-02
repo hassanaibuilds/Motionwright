@@ -37,3 +37,4 @@ Format: Context, Decision, Consequences, with a status line.
 | 0034 | [Project files are the source of truth](0034-project-files-are-the-source-of-truth.md)                            | Accepted                                                 |
 | 0035 | [Quality gate and independent reviewer](0035-quality-gate-and-independent-reviewer.md)                            | Accepted                                                 |
 | 0036 | [Reuse code only from popular repos](0036-reuse-code-from-popular-repos-only.md)                                  | Accepted                                                 |
+| 0037 | [Long chats get a fresh start](0037-fresh-starts-for-long-chats.md)                                               | Accepted, amends 0023                                    |

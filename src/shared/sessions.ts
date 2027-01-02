@@ -67,6 +67,8 @@ export const Session = z.object({
   parentSessionId: z.uuid().optional(),
   /** The engine's own session id, used to resume. Cleared when the engine reports it lost. */
   engineSessionId: z.string().optional(),
+  /** Tokens the engine session held after its last turn, set only when that turn ended well (spec 101). */
+  engineContext: z.number().int().nonnegative().optional(),
   status: SessionStatus.default('idle'),
   /** True when the user has not looked at the session since it reached done/failed/needs-you. */
   unread: z.boolean().default(false),

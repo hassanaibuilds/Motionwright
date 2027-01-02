@@ -30,7 +30,7 @@ export type FakeEngineOptions = {
   resume?: boolean
   /** Reaches the harness tools; defaults to `{ ok: true, text: 'ok' }` without a call. */
   callTool?: FakeToolCall
-  usage?: { inputTokens?: number; outputTokens?: number; cachedTokens?: number }
+  usage?: { inputTokens?: number; outputTokens?: number; cachedTokens?: number; contextTokens?: number }
 }
 
 export type FakeEngine = Engine & {

@@ -97,6 +97,22 @@ describe('claude-cli stream parser', () => {
         usage: { inputTokens: 10, outputTokens: 5, cachedTokens: 3 },
       },
     ])
+    const call = (read: number, extra = {}) =>
+      line({
+        type: 'assistant',
+        ...extra,
+        message: {
+          id: 'm',
+          content: [],
+          usage: { input_tokens: 2, cache_read_input_tokens: read },
+        },
+      })
+    parse(call(100))
+    parse(call(900))
+    parse(call(5000, { parent_tool_use_id: 't' }))
+    expect(parse(line({ type: 'result', usage: { output_tokens: 1 } }))[0]).toMatchObject({
+      usage: { outputTokens: 1, contextTokens: 902 }, // the last call of the main agent, not a sum
+    })
     expect(
       parse(line({ type: 'result', is_error: true, result: 'x', errors: ['a', 'b'] }))[0],
     ).toMatchObject({ isError: true, message: 'a\nb' })

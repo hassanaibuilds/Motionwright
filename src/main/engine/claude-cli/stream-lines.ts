@@ -44,6 +44,7 @@ export const AssistantLine = z.object({
   parent_tool_use_id: z.string().nullish(),
   message: z.object({
     id: z.string().optional(),
+    usage: z.unknown().optional(),
     content: z.array(
       z.object({ type: z.string(), text: z.string().optional(), thinking: z.string().optional() }),
     ),
@@ -55,6 +56,20 @@ export const RateLimitLine = z.object({
   type: z.literal('rate_limit_event'),
   rate_limit_info: z.object({ unifiedWindows: z.record(z.string(), z.unknown()).optional() }),
 })
+/** Tokens of one model call: what it read, new and from the cache. */
+const CallUsage = z.object({
+  input_tokens: z.number().optional(),
+  cache_read_input_tokens: z.number().optional(),
+  cache_creation_input_tokens: z.number().optional(),
+})
+export const contextOf = (usage: unknown): number => {
+  const u = CallUsage.safeParse(usage).data
+  return (
+    (u?.input_tokens ?? 0) +
+    (u?.cache_read_input_tokens ?? 0) +
+    (u?.cache_creation_input_tokens ?? 0)
+  )
+}
 export const ResultJson = z.object({
   type: z.literal('result'),
   is_error: z.boolean().optional(),

@@ -51,6 +51,8 @@ export const EngineEvent = z.discriminatedUnion('type', [
         inputTokens: z.number().int(),
         outputTokens: z.number().int(),
         cachedTokens: z.number().int(),
+        /** Size of the engine's memory at the last model call of the turn (spec 101). */
+        contextTokens: z.number().int(),
       })
       .partial()
       .optional(),
