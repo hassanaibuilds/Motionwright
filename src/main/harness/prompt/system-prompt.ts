@@ -12,7 +12,7 @@ export const AGENT_PROFILES = ['main'] as const
  * when the rules change in a way older chats need too (2: the agent edits files itself, spec 066; 3: the locked terminal, spec 067;
  * 4: the director guide, spec 068); those chats then get the new rules on their next turn, and the old file is left unused.
  */
-export const SYSTEM_PROMPT_FILE = 'system-prompt.4.md'
+export const SYSTEM_PROMPT_FILE = 'system-prompt.5.md'
 
 /**
  * The fixed system prompt (spec 047 AC-12): `harnessRules()`, the director guide, a "Tool packs" heading and
