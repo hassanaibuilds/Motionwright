@@ -9,6 +9,7 @@ import { MAX_FRAMES, showFilm } from './frames'
 import type { ReviewDeps } from './port'
 import { REVIEWER } from './prompt'
 import { converse } from './talk'
+import type { Outcome } from './talk'
 
 type Before = { film: Film; review: Review }
 
@@ -39,27 +40,31 @@ export async function reviewFilm(
       ? [i.check]
       : [],
   )
-  const talk = await d.reviewer.open(REVIEWER, signal)
-  try {
-    const r = await converse(talk, {
-      ...{ film: mine.parts, brief, generic, newFirst: d.flip() },
-      ...(other ? { before: { film: other.parts, earlier } } : {}),
-    })
-    signal.throwIfAborted()
-    if (!r.ok) return r.review
-    return {
-      ...{ status: 'reviewed', reviewedAt: host.now().toISOString(), about: r.about },
-      ...{ answer: r.answer, tokens: r.tokens },
-      // An earlier problem the reviewer did not mention is not called fixed.
-      earlier: earlier.map((e) => ({
-        what: e.what,
-        state: r.answer.earlier.find((x) => x.n === e.n)?.state ?? 'unknown',
-      })),
-      ...(o.before && r.better
-        ? { compared: { versionId: o.before.film.version.id, better: r.better } }
-        : {}),
+  const once = async (): Promise<Outcome> => {
+    const talk = await d.reviewer.open(REVIEWER, signal)
+    try {
+      return await converse(talk, {
+        ...{ film: mine.parts, brief, generic, newFirst: d.flip() },
+        ...(other ? { before: { film: other.parts, earlier } } : {}),
+      })
+    } finally {
+      talk.close()
+      signal.throwIfAborted()
     }
-  } finally {
-    talk.close()
+  }
+  const first = await once()
+  const r = !first.ok && first.again ? await once() : first
+  if (!r.ok) return r.review
+  return {
+    ...{ status: 'reviewed', reviewedAt: host.now().toISOString(), about: r.about },
+    ...{ answer: r.answer, tokens: r.tokens },
+    // An earlier problem the reviewer did not mention is not called fixed.
+    earlier: earlier.map((e) => ({
+      what: e.what,
+      state: r.answer.earlier.find((x) => x.n === e.n)?.state ?? 'unknown',
+    })),
+    ...(o.before && r.better
+      ? { compared: { versionId: o.before.film.version.id, better: r.better } }
+      : {}),
   }
 }

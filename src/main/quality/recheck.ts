@@ -1,15 +1,14 @@
 import { z } from 'zod'
 import { VersionId } from '@shared/outputs'
-import { isBroken } from '@shared/quality'
+import type { Job } from '@shared/jobs'
 import { defineRunner } from '../tools/types'
 import type { JobRunner, JobSpec } from '../tools/types'
 import type { OutputStore } from '../harness/ports'
 import type { CreativeHost } from '../verify/host'
-import { finishVersion } from '../review/finish'
+import { finishVersion, untilStopped } from '../review/finish'
 import { readReview } from '../review/store'
-import { noteFailedFinal } from './rounds'
+import { brollRound, noteFailedFinal } from './rounds'
 import { report } from './report'
-import { readQuality } from './store'
 import type { VersionRef } from './store'
 
 export const RECHECK_KIND = 'video.gate'
@@ -27,28 +26,27 @@ export const createRecheckRunner = (host: CreativeHost): JobRunner =>
     resumable: true,
     payload: Payload,
     run: async (p, ctx) => {
+      const handles = [{ outputId: p.outputId, versionId: p.versionId }]
+      if ((await readReview(ctx.outputs, p))?.status !== 'waiting')
+        return { summary: 'This video was already checked.', handles }
       const output = await ctx.outputs.get(p.sessionId, p.outputId)
-      const round = nameIn(output?.versions.find((v) => v.id === p.versionId)?.source)
-      // What another job finished since this one was queued is not done again.
-      const q = await finishVersion(host, ctx, p, round)
-      if (q.result === 'not-passed' && round) await noteFailedFinal(ctx.sessionDir, round)
-      return {
-        summary: report(q).slice(0, 2000),
-        handles: [{ outputId: p.outputId, versionId: p.versionId }],
-      }
+      const source = output?.versions.find((v) => v.id === p.versionId)?.source
+      const round = nameIn(source) ?? brollRound(output?.title ?? '')
+      const { quality, notes } = await untilStopped(ctx, [p], () =>
+        finishVersion(host, ctx, p, round),
+      )
+      if (quality.result === 'not-passed') await noteFailedFinal(ctx.sessionDir, round)
+      return { summary: [report(quality), ...notes].join('\n').slice(0, 2000), handles }
     },
   })
 
 type Files = Pick<OutputStore, 'list' | 'absolutePath'>
 
-/** Has this final still to be checked or reviewed? A waiting review counts once its time has come. */
+/** A final that began its check and did not finish it: after a restart, or once the usage limit is over. */
 async function unfinished(files: Files, ref: VersionRef, now: Date, boot: boolean) {
-  const q = await readQuality(files, ref)
-  if (!q) return boot
-  if (isBroken(q.items)) return false
   const review = await readReview(files, ref)
-  if (!review) return boot
-  return review.status === 'waiting' && (!review.until || new Date(review.until) <= now)
+  if (review?.status !== 'waiting') return false
+  return review.for === 'turn' ? boot : !review.until || new Date(review.until) <= now
 }
 
 /**
@@ -58,13 +56,25 @@ async function unfinished(files: Files, ref: VersionRef, now: Date, boot: boolea
 export async function checkTheUnchecked(
   outputs: Files,
   enqueue: (spec: JobSpec) => Promise<unknown>,
-  { now = new Date(), boot = true }: { now?: Date; boot?: boolean } = {},
+  o: {
+    now?: Date
+    boot?: boolean
+    /** Jobs that are queued or running now: what they will check is not queued again. */
+    jobs?: () => Promise<Job[]>
+  } = {},
 ): Promise<number> {
+  const { now = new Date(), boot = true } = o
+  const queued = ((await o.jobs?.()) ?? []).flatMap((j) =>
+    j.kind === RECHECK_KIND && ['queued', 'running', 'paused'].includes(j.status)
+      ? [Payload.safeParse(j.payload).data]
+      : [],
+  )
   let n = 0
   for (const o of await outputs.list()) {
     if (o.kind !== 'video') continue
     for (const v of o.versions.filter((x) => x.stage === 'final')) {
       const payload = { sessionId: o.sessionId, outputId: o.id, versionId: v.id }
+      if (queued.some((q) => q?.outputId === o.id && q.versionId === v.id)) continue
       if (!(await unfinished(outputs, payload, now, boot))) continue
       const label = `Checking ${o.title} (${v.id})`.slice(0, 120)
       // A full queue must not keep the others from being checked; this one is tried again later.

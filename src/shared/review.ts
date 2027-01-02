@@ -72,8 +72,15 @@ export const Review = z.discriminatedUnion('status', [
       .optional(),
     tokens: Tokens,
   }),
-  /** The usage limit was reached; it runs when the limit resets. */
-  z.object({ status: z.literal('waiting'), until: z.iso.datetime().optional() }),
+  /**
+   * Not done yet: `turn` = its own job does it now (or after a restart), `limit` = the usage limit was reached and
+   * it runs at `until`.
+   */
+  z.object({
+    status: z.literal('waiting'),
+    for: z.enum(['turn', 'limit']),
+    until: z.iso.datetime().optional(),
+  }),
   /** No review, and why. Never counts as passed. */
   z.object({
     status: z.literal('none'),

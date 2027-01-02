@@ -39,6 +39,8 @@ export async function readResult(files: Files, r: VersionRef): Promise<Quality |
   return q && withReview(q, await readReview(files, r))
 }
 
+/** B-roll has its title as name, with this in front (`brollRound`). */
+const BROLL = /^broll: /
 const Skips = z.record(z.string(), z.string())
 const skipsFile = (sessionDir: string): string => join(sessionDir, 'verify', 'skip-review.json')
 
@@ -51,4 +53,4 @@ export async function skipReview(sessionDir: string, name: string, quote: string
 }
 
 export const skippedWith = async (sessionDir: string, name: string): Promise<string | undefined> =>
-  (await readJson(skipsFile(sessionDir), Skips))?.[name]
+  (await readJson(skipsFile(sessionDir), Skips))?.[name.replace(BROLL, '')]

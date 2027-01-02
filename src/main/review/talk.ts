@@ -14,7 +14,8 @@ export type Outcome =
       better?: 'this' | 'that' | 'same'
       tokens: { input: number; output: number }
     }
-  | { ok: false; review: Review }
+  /** `again`: nothing was said against the film, so one more try is fair. */
+  | { ok: false; review: Review; again?: boolean }
 
 export type Ask = {
   film: Part[]
@@ -27,7 +28,10 @@ export type Ask = {
 }
 
 const Better = z.object({ better: z.enum(['A', 'B', 'same']) })
-const none = (why: string): Outcome => ({
+/** When the limit does not say when it resets. */
+const LATER_MS = 3_600_000
+
+const none = (why: string): Extract<Outcome, { ok: false }> => ({
   ok: false,
   review: { status: 'none', why: why.slice(0, 300) },
 })
@@ -86,8 +90,8 @@ export async function converse(talk: Talk, o: Ask): Promise<Outcome> {
     }
   } catch (e) {
     if (!(e instanceof Stopped)) throw e
-    if (e.reply.kind !== 'limit') return none(e.reply.message)
-    const until = e.reply.until
-    return { ok: false, review: { status: 'waiting', ...(until ? { until } : {}) } }
+    if (e.reply.kind !== 'limit') return { ...none(e.reply.message), again: true }
+    const until = e.reply.until ?? new Date(Date.now() + LATER_MS).toISOString()
+    return { ok: false, review: { status: 'waiting', for: 'limit', until } }
   }
 }

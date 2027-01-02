@@ -16,7 +16,11 @@ function reviewLines(q: Quality): string[] {
   const r = q.review
   if (!r) return []
   if (r.status === 'waiting')
-    return ['Review: waiting, the usage limit is reached. It runs by itself when the limit resets.']
+    return [
+      r.for === 'limit'
+        ? 'Review: waiting, the usage limit is reached. It runs by itself when the limit resets.'
+        : 'The review has not finished yet.',
+    ]
   if (r.status === 'none') return [`Not reviewed: ${r.why}`]
   const of = (level: ReviewProblem['level']): string[] =>
     r.answer.problems

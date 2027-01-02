@@ -26,11 +26,25 @@ const filmOf = (ctx: Ctx, output: Output, version: OutputVersion): Promise<Film>
   return readFilm({ sessionDir: ctx.sessionDir, output, version, video })
 }
 
-/** The final before this one, when the review stopped it and the user has not written since. */
-async function before(ctx: Ctx, output: Output, ref: VersionRef, round: string | undefined) {
+/**
+ * The final before this one in the same fix round: the user has not written since. The videos of a batch share one
+ * output but are not versions of each other.
+ */
+export async function finalBefore(
+  ctx: Ctx,
+  output: Output,
+  ref: VersionRef,
+  round: string | undefined,
+): Promise<OutputVersion | undefined> {
   if (!round || (await failedFinals(ctx.sessionDir, round)) === 0) return undefined
   const finals = output.versions.filter((v) => v.stage === 'final')
-  const last = finals[finals.findIndex((v) => v.id === ref.versionId) - 1]
+  const at = finals.findIndex((v) => v.id === ref.versionId)
+  return finals[at]?.source?.some((s) => s.includes('/batch/')) ? undefined : finals[at - 1]
+}
+
+/** That final with its review, when the review stopped it. */
+async function before(ctx: Ctx, output: Output, ref: VersionRef, round: string | undefined) {
+  const last = await finalBefore(ctx, output, ref, round)
   const review = last && (await readReview(ctx.outputs, { ...ref, versionId: last.id }))
   return last && reviewBlocks(review) && review
     ? { film: await filmOf(ctx, output, last), review }
@@ -75,14 +89,15 @@ export async function reviewVersion(
   ref: VersionRef,
   quality: Quality,
   round: string | undefined,
-): Promise<Review | undefined> {
-  if (isBroken(quality.items)) return undefined
+): Promise<Review> {
   const known = await readReview(ctx.outputs, ref)
   if (known && known.status !== 'waiting') return known
-  const review = await decide(host, ctx, ref, quality, round).catch((e: unknown) => {
-    if (ctx.signal.aborted) throw e
-    return none((e instanceof Error ? e.message : String(e)).slice(0, 300))
-  })
+  const review = isBroken(quality.items)
+    ? none('Something is broken. That is fixed first.')
+    : await decide(host, ctx, ref, quality, round).catch((e: unknown) => {
+        if (ctx.signal.aborted) throw e
+        return none((e instanceof Error ? e.message : String(e)).slice(0, 300))
+      })
   await saveReview(ctx.outputs, ref, review).catch(() => undefined)
   return review
 }

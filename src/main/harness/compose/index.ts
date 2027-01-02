@@ -4,7 +4,7 @@ import { wipeLegacyData } from '../../boot/legacy-wipe'
 import type { AutoResume } from '../turn/auto-resume'
 import { composeAppControl } from './app-control'
 import { keepReviewing } from '../../review/waiting'
-import type { Pauser } from '../turn/pauser'
+import { createLateControl } from './late-control'
 import { composeAssets } from './assets'
 import type { Assets } from './assets'
 import { composeBrandChoices } from './brand-choices'
@@ -57,18 +57,8 @@ export async function createHarness(deps: HarnessDeps) {
   const brand = composeBrandChoices(deps, core, assets, fonts)
   const queue = composeJobs(deps, core, assets, packs)
   queueRef.current = queue
-  // The pauser needs the turn runner, which is built after the tools: the tools reach it late.
-  const pauserRef: { current?: Pauser } = {}
-  const control = (act: 'pause' | 'continue' | 'stop') => async (sessionId: string) => {
-    if (!pauserRef.current) throw new Error('The app is still starting.')
-    await pauserRef.current[act](sessionId)
-  }
-  const sessionControl = {
-    pause: control('pause'),
-    continue: control('continue'),
-    stop: control('stop'),
-  }
-  const tools = await composeTools(deps, core, assets, queue, packs, memory, sessionControl)
+  const late = createLateControl()
+  const tools = await composeTools(deps, core, assets, queue, packs, memory, late.control)
   const { runner, startResume, autoRetry, pauser, files, project } = composeTurns(
     deps,
     core,
@@ -77,7 +67,7 @@ export async function createHarness(deps: HarnessDeps) {
     tools,
     memory,
   )
-  pauserRef.current = pauser
+  late.bind(pauser)
   const extras = composeDictationExtras(deps)
   const dictation = deps.speech
     ? composeDictation(deps, { ...deps.speech, cloud: extras.cloud })
@@ -125,7 +115,12 @@ export async function createHarness(deps: HarnessDeps) {
       stopBusy = busy.start(queue, runner)
       autoResume = await startResume(bootedAt)
       await autoRetry.rearm()
-      stopReviews = await keepReviewing(assets.outputFiles, queue.enqueue, deps.log)
+      stopReviews = await keepReviewing(
+        assets.outputFiles,
+        queue.enqueue,
+        () => queue.list(),
+        deps.log,
+      )
       await startRecoveryTurns(
         { sessions: core.store, jobs: queue, chat: core.chat, runner, settings: deps.settings },
         resetIds,

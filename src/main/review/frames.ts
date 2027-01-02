@@ -5,7 +5,7 @@ import type { Times } from '@shared/timeline'
 import { pickMoments } from '../timeline/moments'
 import type { Moment } from '../timeline/moments'
 import { frameTimes, keyframeArgs } from '../verify/contact-sheet'
-import { frameLabel } from '../verify/frames'
+import { clock, frameLabel } from '../verify/frames'
 import type { CreativeHost } from '../verify/host'
 import type { Part } from './port'
 
@@ -55,7 +55,8 @@ export async function showFilm(
       const r = await host.run({ file: o.ffmpeg, args }, { signal: o.signal })
       const base64 = r.code === 0 ? await readFile(file, 'base64').catch(() => '') : ''
       if (!base64) throw new Error(`The frame at ${frameLabel(m)} could not be drawn.`)
-      parts.push({ text: frameLabel(m) }, { image: { mime: 'image/jpeg', base64 } })
+      // Only the time: names from the timeline are the director's words, and come later.
+      parts.push({ text: clock(m.seconds) }, { image: { mime: 'image/jpeg', base64 } })
     }
     return { parts, unseen: left.map(frameLabel) }
   } finally {

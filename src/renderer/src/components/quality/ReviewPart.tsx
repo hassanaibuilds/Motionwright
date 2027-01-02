@@ -60,8 +60,9 @@ export function ReviewPart({ review, onJump }: Props): ReactNode {
         {review.status === 'reviewed' && <Result review={review} onJump={onJump} />}
         {review.status === 'waiting' && (
           <Text color="secondary">
-            Waiting: your Claude usage limit is reached. The review runs by itself when it resets
-            and the app is open.
+            {review.for === 'limit'
+              ? 'Waiting: your Claude usage limit is reached. The review runs by itself when it resets and the app is open.'
+              : 'Not finished yet.'}
           </Text>
         )}
         {review.status === 'none' && <Text color="secondary">Not reviewed. {review.why}</Text>}

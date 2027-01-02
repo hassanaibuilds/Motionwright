@@ -8,6 +8,8 @@ import { checkAlphaBackground } from './checks/alpha-background'
 import { checkBrand } from './checks/brand'
 import { checkSvg } from './checks/svg'
 import { checkTiming } from './checks/timing'
+import { withReview } from '@shared/quality'
+import type { Quality } from '@shared/quality'
 import { judgeVersion } from '../quality/after-render'
 import { report } from '../quality/report'
 import { readResult } from '../review/store'
@@ -57,9 +59,13 @@ export async function verifyVideo(
     ...(alpha ? checkAlphaBackground(html) : []),
     ...(kit ? checkBrand(await brandSources(p.sources, dir), kit) : []),
   ]
-  const quality =
-    (await readResult(ctx.outputs, ref)) ??
-    (await judgeVersion(host, ctx, ref, p.version.stage === 'final'))
+  const judgeNow = async (): Promise<Quality> => {
+    const final = p.version.stage === 'final'
+    const q = await judgeVersion(host, ctx, ref, final)
+    // A final is never "Passed" here without its review.
+    return final ? withReview(q, undefined) : q
+  }
+  const quality = (await readResult(ctx.outputs, ref)) ?? (await judgeNow())
   const sheet = contactSheetPath(ctx.sessionDir, p.output.id, p.version.id)
   const look = {
     ctx,

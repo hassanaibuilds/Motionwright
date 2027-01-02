@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Quality, QualityItem } from '@shared/quality'
-import { checkTheUnchecked } from '../quality/recheck'
+import { checkTheUnchecked, RECHECK_KIND } from '../quality/recheck'
 import { noteFailedFinal } from '../quality/rounds'
 import { saveQuality } from '../quality/store'
 import { resetVerifyBudgets } from '../verify/budget'
@@ -11,7 +11,9 @@ import { fakeRunContext, fakeToolContext } from '../verify/testing/fake-context'
 import type { FakeToolContext } from '../verify/testing/fake-context'
 import { fakeHost } from '../verify/testing/fake-host'
 import { fakeOutputs } from '../verify/testing/fake-outputs'
-import { finishVersion, withGate } from './finish'
+import type { Job } from '@shared/jobs'
+import { StoppedByUser } from '../tools/stopped'
+import { finishVersion, untilStopped, withGate } from './finish'
 import { readResult, readReview, saveReview, skipReview } from './store'
 import { fakeReviewer, fine, must } from './testing'
 
@@ -40,8 +42,8 @@ const hostWith = (r: ReturnType<typeof fakeReviewer>) => ({
   ...fakeHost(),
   review: { reviewer: r.reviewer, userTexts: async () => ['Make a film about water.'] },
 })
-const finish = (r: ReturnType<typeof fakeReviewer>, v = 'v1') =>
-  finishVersion(hostWith(r), ctx(), ref(v), 'film')
+const finish = async (r: ReturnType<typeof fakeReviewer>, v = 'v1') =>
+  (await finishVersion(hostWith(r), ctx(), ref(v), 'film')).quality
 
 beforeEach(async () => {
   t = await fakeToolContext()
@@ -104,6 +106,7 @@ describe('the review of a final', () => {
     expect((await finish(r)).result).toBe('not-passed')
     expect(r.asked).toHaveLength(0)
     await gate('v1')
+    await saveReview(t.outputs, ref('v1'), { status: 'waiting', for: 'turn' })
     await skipReview(t.sessionDir, 'film', 'skip the review please')
     expect((await finish(r)).result).toBe('not-reviewed')
     expect(r.asked).toHaveLength(0)
@@ -130,6 +133,36 @@ describe('the review of a final', () => {
       finishVersion(host, { ...ctx(), signal: stop.signal }, ref('v1')),
     ).rejects.toThrow()
     expect(await readReview(t.outputs, ref('v1'))).toBeUndefined()
+  })
+  it('tries once more when the reviewer fails, and then says so', async () => {
+    const dead = { ok: false as const, kind: 'failed' as const, message: 'It crashed.' }
+    expect((await finish(fakeReviewer([dead, 'x', fine()]))).result).toBe('passed')
+    await saveReview(t.outputs, ref('v1'), { status: 'waiting', for: 'turn' })
+    const q = await finish(fakeReviewer([dead, dead, 'x', fine()]))
+    expect(q).toMatchObject({ result: 'not-reviewed', review: { why: 'It crashed.' } })
+  })
+  it('goes on after a quit, but not after the user stopped it', async () => {
+    const run = async (reason?: Error) => {
+      await saveReview(t.outputs, ref('v1'), { status: 'waiting', for: 'turn' })
+      const stop = new AbortController()
+      const work = untilStopped({ outputs: t.outputs, signal: stop.signal }, [ref('v1')], () => {
+        stop.abort(reason)
+        return Promise.reject(new Error('Cancelled'))
+      })
+      await expect(work).rejects.toThrow('Cancelled')
+      return checkTheUnchecked(t.outputs, async () => undefined)
+    }
+    expect(await run()).toBe(1)
+    expect(await run(new StoppedByUser())).toBe(0)
+  })
+  it('does not review old finals by itself, nor queue one twice', async () => {
+    const count = (jobs: Job[] = []) =>
+      checkTheUnchecked(t.outputs, async () => undefined, { jobs: async () => jobs })
+    expect(await count()).toBe(0)
+    await saveReview(t.outputs, ref('v1'), { status: 'waiting', for: 'turn' })
+    expect(await count()).toBe(1)
+    const job = { kind: RECHECK_KIND, status: 'queued', payload: ref('v1') } as unknown as Job
+    expect(await count([job])).toBe(0)
   })
 })
 
@@ -181,6 +214,23 @@ describe('the one fix round', () => {
     await saveReview(t.outputs, ref('v2'), review('that'))
     expect((await render(fakeReviewer([]), 'v2')).summary).toContain('v1 is the better')
     expect((await t.outputs.get(t.session.id, outputId))?.current).toBe('v1')
+  })
+  it('shows the old version again when the new one is broken', async () => {
+    await render(fakeReviewer(['x', fine({ problems: [must('Same layout')] })]), 'v1')
+    await second()
+    await gate('v2', [{ check: 'fonts', status: 'failed' }])
+    expect((await render(fakeReviewer([]), 'v2')).summary).toContain('v1 is the better')
+  })
+  it('does not compare the videos of one batch with each other', async () => {
+    await render(fakeReviewer(['x', fine({ problems: [must('Same layout')] })]), 'v1')
+    const source = ['work/video/film/batch/002/index.html']
+    await t.outputs.addVersion({ sessionId: t.session.id, outputId }, ['/x/f.mp4'], {
+      ...{ ...meta, source },
+    })
+    await gate('v2')
+    const r = fakeReviewer(['x', fine()])
+    await render(r, 'v2')
+    expect(r.asked).toHaveLength(2)
   })
   it('does not compare after a new message of the user', async () => {
     await render(fakeReviewer(['x', fine({ problems: [must('Same layout')] })]), 'v1')

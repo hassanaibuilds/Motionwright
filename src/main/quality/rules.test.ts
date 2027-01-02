@@ -69,21 +69,12 @@ describe('an accepted finding', () => {
   })
 })
 
-describe('a restart in the middle of the gate', () => {
-  it('queues the check for every final without a result, and only those', async () => {
-    await saveQuality(t.outputs, ref('v1'), result('v1'))
-    await saveReview(t.outputs, ref('v1'), { status: 'none', why: 'No reviewer.' })
-    const queued: JobSpec[] = []
-    const n = await checkTheUnchecked(t.outputs, async (s) => queued.push(s))
-    expect(n).toBe(1)
-    expect(queued[0]).toMatchObject({ kind: RECHECK_KIND, payload: ref('v2') })
-  })
-  it('checks again when the saved result cannot be read', async () => {
-    await saveQuality(t.outputs, ref('v1'), result('v1'))
-    await saveReview(t.outputs, ref('v1'), { status: 'none', why: 'No reviewer.' })
-    await writeFile(t.outputs.absolutePath(t.session.id, outputId, 'v2/quality.json'), '{"re')
-    expect(await checkTheUnchecked(t.outputs, async () => undefined)).toBe(1)
-  })
+it('after a restart, queues the check of every final that had begun it', async () => {
+  await saveReview(t.outputs, ref('v1'), { status: 'none', why: 'No reviewer.' })
+  await saveReview(t.outputs, ref('v2'), { status: 'waiting', for: 'turn' })
+  const queued: JobSpec[] = []
+  expect(await checkTheUnchecked(t.outputs, async (s) => queued.push(s))).toBe(1)
+  expect(queued[0]).toMatchObject({ kind: RECHECK_KIND, payload: ref('v2') })
 })
 
 it('judges the page as it was when the render started', async () => {
