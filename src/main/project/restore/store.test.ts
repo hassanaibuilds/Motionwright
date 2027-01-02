@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -34,6 +35,17 @@ describe('restore store (spec 066)', () => {
     await put('DIRECTION.md', 'loud')
     await store.restore(session, 't1', 'safe', [])
     expect(await text('DIRECTION.md')).toBe('bold')
+  })
+
+  it.runIf(process.platform === 'darwin')('takes a point past a too deep folder', async () => {
+    const nest = `for i in 1 2 3 4 5 6 7; do mkdir ${'d'.repeat(200)}; cd d*; done; echo x > deep`
+    execFileSync('/bin/bash', ['-c', nest], { cwd: work })
+    await store.take(session, 't1', [])
+    await put('DIRECTION.md', 'loud')
+    await store.restore(session, 't1', 'safe', [])
+    expect(await text('DIRECTION.md')).toBe('bold')
+    expect((await readdir(work)).some((n) => n.startsWith('ddd'))).toBe(true)
+    execFileSync('/bin/rm', ['-rf', session])
   })
 
   it('puts back changed, new and deleted files, byte for byte, and the plan', async () => {

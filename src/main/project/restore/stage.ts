@@ -18,10 +18,15 @@ async function isLeftOut(entry: WalkerEntry, maxBytes: number): Promise<boolean>
 
 /**
  * Brings the git index in line with the project folder and returns the files it leaves out. `.gitignore`
- * files have no say: everything the agent can edit must be restorable.
+ * files have no say: everything the agent can edit must be restorable. `deep` = folders that
+ * hold something too deep to open; they are left out whole.
  */
-export async function stageFolder(repo: Repo, maxBytes = MAX_FILE_BYTES): Promise<string[]> {
-  const leftOut: string[] = []
+export async function stageFolder(
+  repo: Repo,
+  maxBytes = MAX_FILE_BYTES,
+  deep: readonly string[] = [],
+): Promise<string[]> {
+  const leftOut: string[] = [...deep]
   const add: string[] = []
   const gone: string[] = []
   await git.walk({
@@ -29,6 +34,7 @@ export async function stageFolder(repo: Repo, maxBytes = MAX_FILE_BYTES): Promis
     trees: [git.WORKDIR(), git.STAGE()],
     map: async (path, [work, staged]) => {
       if (path === '.') return undefined
+      if (deep.includes(path)) return null
       const workType = await work?.type()
       if (workType === 'tree' && PROTECTED_FOLDERS.includes(name(path))) return null
       const stagedFile = (await staged?.type()) === 'blob'

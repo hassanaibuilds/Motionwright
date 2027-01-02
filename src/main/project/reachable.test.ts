@@ -1,13 +1,4 @@
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  stat,
-  symlink,
-  writeFile,
-} from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, stat, symlink, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -36,20 +27,20 @@ describe.runIf(process.platform !== 'win32')('keeping a project reachable', () =
     expect((await stat(join(dir, 'renders', 'a'))).mode & 0o777).toBe(0o400)
   })
 
-  it('removes folders nested too deeply to open, and nothing else', async () => {
+  it('never deletes: long paths stay, and only what cannot be opened is named', async () => {
     const dir = await folder()
-    await writeFile(join(dir, 'keep'), 'x')
-    const name = 'd'.repeat(200)
-    execFileSync(
-      '/bin/bash',
-      ['-c', `for i in 1 2 3 4 5 6 7; do mkdir ${name}; cd ${name}; done`],
-      {
-        cwd: dir,
-      },
-    )
-    expect(await makeReachable(dir)).toHaveLength(1)
+    const long = join(dir, ...Array.from({ length: 4 }, () => '\u0645'.repeat(100)))
+    await mkdir(long, { recursive: true })
+    await writeFile(join(long, 'mine'), 'x')
     expect(await makeReachable(dir)).toEqual([])
-    expect(await readdir(dir)).toContain('keep')
+    const name = 'd'.repeat(200)
+    const nest = `for i in 1 2 3 4 5 6 7; do mkdir ${name}; cd ${name}; done; echo x > deep`
+    execFileSync('/bin/bash', ['-c', nest], { cwd: dir })
+    expect(await makeReachable(dir)).toHaveLength(1)
+    expect(await readFile(join(long, 'mine'), 'utf8')).toBe('x')
+    const find = ['-c', 'find . -name deep 2>/dev/null | wc -l']
+    expect(execFileSync('/bin/bash', find, { cwd: dir, encoding: 'utf8' }).trim()).toBe('1')
+    execFileSync('/bin/rm', ['-rf', dir])
   })
 
   it('does not fail on a file that is gone', async () => {

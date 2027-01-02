@@ -41,8 +41,8 @@ async function putBack(repo: Repo, oid: string, path: string): Promise<void> {
 }
 
 /**
- * Undoes `changes` in the project folder with the files of point `oid`. A file in `keep` (not in the safety
- * point, so it could not be brought back) is never touched. Returns the paths that could not be undone.
+ * Undoes `changes` in the project folder with the files of point `oid`. A file or folder in `keep` (not in the
+ * safety point, so it could not be brought back) is never touched. Returns the paths that could not be undone.
  */
 export async function undoChanges(
   repo: Repo,
@@ -54,7 +54,8 @@ export async function undoChanges(
   const each = async (list: readonly FileChange[], act: (path: string) => Promise<void>) => {
     for (const { path } of list)
       try {
-        if (keep.includes(path)) throw new Error('This file is not in the restore point.')
+        if (keep.some((k) => path === k || path.startsWith(`${k}/`)))
+          throw new Error('This file is not in the restore point.')
         await checkParents(repo.dir, path)
         await act(path)
       } catch {

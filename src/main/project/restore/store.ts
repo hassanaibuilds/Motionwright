@@ -1,5 +1,5 @@
 import { rm } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import git from 'isomorphic-git'
 import { z } from 'zod'
 import type { FileChange } from '@shared/project'
@@ -53,13 +53,14 @@ const author = { name: 'Motionwright', email: 'restore@localhost' }
 
 /** A broken index (the app was killed while writing it) only holds what the folder holds: rebuild it. */
 async function stage(repo: Repo, maxBytes: number): Promise<string[]> {
-  await makeReachable(repo.dir) // a script may have been cut off before its own clean-up
+  // A script may have been cut off before its own clean-up.
+  const deep = (await makeReachable(repo.dir)).map((path) => relative(repo.dir, dirname(path)))
   try {
-    return await stageFolder(repo, maxBytes)
+    return await stageFolder(repo, maxBytes, deep)
   } catch {
     await rm(join(repo.gitdir, 'index'), { force: true })
     repo.cache = {}
-    return stageFolder(repo, maxBytes)
+    return stageFolder(repo, maxBytes, deep)
   }
 }
 
