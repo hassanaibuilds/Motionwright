@@ -83,10 +83,10 @@ describe('system prompt', () => {
   })
 
   it('spec 066 puts the project files first, updates them before work, and searches before guessing', () => {
-    const rules = harnessRules()
+    const rules = buildSystemPrompt(lines)
     expect(rules).toMatch(/Read INDEX\.md first/)
     expect(rules).toMatch(/update the file first, then do the work/)
-    expect(rules).toMatch(/studio_search_chat or ask\. Never guess/)
+    expect(rules).toMatch(/search the chat or ask\. Never guess/)
     expect(rules).not.toMatch(/studio_note|studio_update_brief/)
   })
 
