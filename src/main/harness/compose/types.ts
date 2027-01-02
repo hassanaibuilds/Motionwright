@@ -16,6 +16,7 @@ import type { Clock } from '../../jobs/clock'
 import type { Push } from '../events'
 import type { SecretCipher } from '../../dictation/cloud/secret-file'
 import type { SpeechDeps } from './dictation'
+import type { TurnDeps } from '../turn/types'
 import type { SystemPort } from '../system'
 import type { FontPorts } from './fonts'
 import type { Overrides } from './overrides'
@@ -80,6 +81,8 @@ export type HarnessDeps = {
   fontPorts?: FontPorts
   /** Test seam: more packs (for example a resumable test runner) added after the default ones. */
   extraPacks?: PackDefinition[]
+  /** Test seam: the small model for chores (spec 102). */
+  helper?: TurnDeps['helper']
   /** Test seams for pieces another workstream has not built yet (see `overrides.ts`). */
   overrides?: Overrides
 }

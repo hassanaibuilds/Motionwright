@@ -8,13 +8,12 @@ import type { TurnDeps } from './types'
 import type { TurnOutcome } from './end-status'
 import { batchPrompt } from './batch-prompt'
 import type { Batch } from './batch-prompt'
-import { projectDir } from '../../project/paths'
 import { ensureRecord } from '../../project/record'
-import { handoffFor } from './handoff'
-import { runEngine } from './run-engine'
+import { directorTurn } from './director-turn'
+import { helperTurn } from './helper-turn'
+import type { EngineEnd } from './run-engine'
 import { recordBatch } from './record-batch'
 import { createStreamBlocks } from './stream-blocks'
-import { turnContext } from './turn-context'
 
 export type TurnEnv = {
   deps: TurnDeps
@@ -66,7 +65,6 @@ export async function runTurn(
   let outcome: TurnOutcome = 'stopped'
   let error: { message: string; canRetry: boolean } | undefined
   let failure: EngineFailure | undefined
-  let close: (() => Promise<void>) | undefined
   const blocks = createStreamBlocks({
     sessionId,
     chat: deps.chat,
@@ -84,6 +82,7 @@ export async function runTurn(
   })
   let before: ChatBlock[]
   let begun = false
+  let helper = false
   try {
     await working(
       full ? { kind: 'idle', label: 'Waiting for another chat to finish' } : { kind: 'thinking' },
@@ -100,25 +99,18 @@ export async function runTurn(
     if (!prompt) outcome = 'failed'
     else if (session) {
       await ensureRecord(deps.sessionDir(sessionId), session.state)
-      const notices = await deps.files?.begin(sessionId, turnId, before)
-      begun = true
-      const { systemPrompt, bearings } = await turnContext(deps, session, notices)
-      const endpoint = await deps.tools.openTurn(sessionId, turnId, signal)
-      close = endpoint.close
-      const { serverName, url, token, allowedTools } = endpoint
-      const input = { prompt: prompt.text, images: prompt.images, systemPrompt, bearings, signal }
-      const mcp = { serverName, url, token, allowedTools }
-      const r = await runEngine({
-        session,
-        engine: deps.engineFor(session),
-        input: { ...input, workingDir: projectDir(deps.sessionDir(sessionId)), mcp },
-        before,
-        blocks,
-        writer,
-        newId: deps.newId,
-        handoff: await handoffFor(deps, session, batch, before),
-        onStart: () => env.setRunning(sessionId, true),
-      })
+      const onStart = () => env.setRunning(sessionId, true)
+      const turn = { session, batch, before, turnId, blocks, signal, onStart }
+      const helped = await helperTurn(deps, { ...turn, prompt: prompt.text })
+      helper = helped !== undefined
+      const begin = async (): Promise<string[] | undefined> => {
+        const notices = await deps.files?.begin(sessionId, turnId, before)
+        begun = true
+        return notices
+      }
+      const r: EngineEnd = helped
+        ? { outcome: helped }
+        : await directorTurn(deps, writer, { ...turn, prompt, begin })
       outcome = r.outcome
       if (r.error !== undefined) error = { message: r.error, canRetry: true }
       failure = r.failure
@@ -139,9 +131,10 @@ export async function runTurn(
         .add(sessionId, { type: 'error', at, id: deps.newId(), ...error })
         .catch(() => undefined)
     const turn = { type: 'turn', at, id: turnId, startedAt, endedAt: at, state: outcome } as const
-    await deps.chat.add(sessionId, turn).catch(() => undefined)
+    await deps.chat
+      .add(sessionId, { ...turn, ...(helper ? { helper } : {}) })
+      .catch(() => undefined)
     if (begun) await deps.files?.end(sessionId, turnId, outcome)
-    await close?.().catch(() => undefined)
     if (release) release()
     else void slot.then((r) => r()).catch(() => undefined) // granted after an early failure
     env.setRunning(sessionId, false)

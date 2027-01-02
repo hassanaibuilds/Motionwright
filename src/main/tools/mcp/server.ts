@@ -74,7 +74,7 @@ export async function createToolServer(deps: ToolServerDeps): Promise<HarnessToo
   const address = http.address()
   const port = typeof address === 'object' && address ? address.port : 0
 
-  const openTurn: ToolServer['openTurn'] = async (sessionId, turnId, signal) => {
+  const openTurn: ToolServer['openTurn'] = async (sessionId, turnId, signal, only) => {
     const session = await deps.loadSession(sessionId)
     if (!session) throw new SessionGoneError(sessionId)
     const id = randomUUID()
@@ -84,7 +84,7 @@ export async function createToolServer(deps: ToolServerDeps): Promise<HarnessToo
       turns.delete(id)
       calls.abort()
     }
-    const allowedTools = allowedFor(deps.catalog, session, deps.hiddenFor?.(session))
+    const allowedTools = allowedFor(deps.catalog, session, deps.hiddenFor?.(session), only)
     const tools: TurnTools = {
       registry: deps.registry,
       catalog: deps.catalog,

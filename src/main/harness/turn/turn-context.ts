@@ -5,7 +5,8 @@ import { recentVideos } from '../../project/history'
 import { projectDir } from '../../project/paths'
 import { readRecord } from '../../project/record'
 import { buildSystemPrompt, sessionSystemPrompt } from '../prompt/system-prompt'
-import { buildBearings } from './bearings'
+import { bearingsParts, joinParts } from './bearings'
+import type { BearingsPart } from './bearings'
 import type { TurnDeps } from './types'
 
 type ContextDeps = Pick<
@@ -35,7 +36,7 @@ export async function turnContext(
   deps: ContextDeps,
   session: Session,
   notices: readonly string[] = [],
-): Promise<{ systemPrompt: string; bearings: string }> {
+): Promise<{ systemPrompt: string; parts: BearingsPart[]; bearings: string }> {
   const systemPrompt = await sessionSystemPrompt(deps.sessionDir(session.id), () =>
     buildSystemPrompt(deps.catalog.packLines(), session.profile),
   )
@@ -44,7 +45,7 @@ export async function turnContext(
   const waitingJobs = await knownJobs(deps, session.state.waitingOn)
   const memory = await deps.memoryIndex?.(session).catch(() => undefined)
   const record = await readRecord(deps.sessionDir(session.id))
-  const bearings = buildBearings({
+  const parts = bearingsParts({
     state: session.state,
     record,
     notices: [...notices, ...record.problems],
@@ -55,5 +56,5 @@ export async function turnContext(
     folder: projectDir(deps.sessionDir(session.id)),
     today: new Date(deps.now()).toLocaleDateString('en-CA'),
   })
-  return { systemPrompt, bearings }
+  return { systemPrompt, parts, bearings: joinParts(parts) }
 }

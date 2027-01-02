@@ -7,6 +7,7 @@ import { createTurnFiles } from '../../project/turn-files'
 import { brandSummary } from '../../tools/packs/brand-kit/store'
 import { resetVerifyBudgets } from '../../verify/budget'
 import { startAutoResume } from '../turn/auto-resume'
+import { modelFor } from '../../claude/models'
 import { createTurnRunner } from '../turn/runner'
 import { systemClock } from '../../jobs/clock'
 import type { JobHold, JobQueue } from '../ports'
@@ -18,6 +19,7 @@ import type { Assets } from './assets'
 import type { Core } from './core'
 import type { MemoryParts } from './memory'
 import { createEngineRegistry } from './engine'
+import { liveHelper } from './helper'
 import type { composeTools } from './tools'
 import type { HarnessDeps } from './types'
 
@@ -60,7 +62,12 @@ export function composeTurns(
     newId,
     log: deps.log,
   })
+  const use = () => deps.settings.current().claudeUse
+  // A model the user set in the environment of Claude Code stays the one that directs.
+  const pinned = (): boolean => Boolean(process.env['ANTHROPIC_MODEL'])
   const runner = createTurnRunner({
+    directorModel: () => (pinned() ? undefined : modelFor(use(), 'direct')),
+    helper: deps.helper ?? liveHelper(deps),
     files,
     autoRetry,
     sessions: core.store,

@@ -28,6 +28,12 @@ export type BearingsInput = {
   memory?: string
 }
 
+/** One part of the bearings; the name is what the agent reads when it did not change. */
+export type BearingsPart = { name: string; text: string }
+
+export const joinParts = (parts: readonly BearingsPart[]): string =>
+  parts.map((p) => p.text).join('\n\n')
+
 const SHORTENED = '…(shortened)'
 
 const section = (title: string, lines: readonly string[]): string[] =>
@@ -72,22 +78,22 @@ const tooLong = (chars: number): string =>
  * what the app noticed, `DIRECTION.md` and `DECISIONS.md` **in full at any length**, then the app's part
  * (brand kit, plan, loaded tools, waiting jobs; capped) and the `<memory>` section with its own cap.
  */
-export const buildBearings = (input: BearingsInput): string => {
+export const bearingsParts = (input: BearingsInput): BearingsPart[] => {
   const { direction, decisions } = input.record
   const chars = direction.length + decisions.length
   const notices = [...(input.notices ?? []), ...(chars > RECORD_LONG ? [tooLong(chars)] : [])]
+  const recent = (input.recentVideos ?? []).map((v) => `- ${escapeTags(v)}`).join('\n')
+  const part = (name: string, text: string): BearingsPart[] => (text ? [{ name, text }] : [])
   return [
-    ...(input.today ? [`Today: ${input.today}`] : []),
-    ...(input.folder ? [`Project folder: ${input.folder}`] : []),
-    ...section('Project notices:', notices.map(escapeTags)),
-    `DIRECTION.md:\n${escapeTags(direction.trim()) || '(empty)'}`,
-    `DECISIONS.md:\n${escapeTags(decisions.trim()) || '(empty)'}`,
-    ...(input.recentVideos?.length
-      ? [
-          `<recent_videos>\n${input.recentVideos.map((v) => `- ${escapeTags(v)}`).join('\n')}\n</recent_videos>`,
-        ]
-      : []),
-    cappedAppPart(input),
-    ...(input.memory ? [`<memory>\n${input.memory}\n</memory>`] : []),
-  ].join('\n\n')
+    ...part('the date', input.today ? `Today: ${input.today}` : ''),
+    ...part('the project folder', input.folder ? `Project folder: ${input.folder}` : ''),
+    ...part('notices', section('Project notices:', notices.map(escapeTags)).join('')),
+    ...part('DIRECTION.md', `DIRECTION.md:\n${escapeTags(direction.trim()) || '(empty)'}`),
+    ...part('DECISIONS.md', `DECISIONS.md:\n${escapeTags(decisions.trim()) || '(empty)'}`),
+    ...part('recent videos', recent && `<recent_videos>\n${recent}\n</recent_videos>`),
+    ...part('brand kit, plan, loaded tools and jobs', cappedAppPart(input)),
+    ...part('memory', input.memory ? `<memory>\n${input.memory}\n</memory>` : ''),
+  ]
 }
+
+export const buildBearings = (input: BearingsInput): string => joinParts(bearingsParts(input))

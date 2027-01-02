@@ -11,6 +11,8 @@ import { transcriptOf } from './transcript'
 type Terminal = Extract<EngineEvent, { type: 'done' | 'error' }>
 type Ids = Pick<EngineTurnInput, 'engineSessionId' | 'newEngineSessionId' | 'transcript'>
 
+export type EngineEnd = { outcome: TurnOutcome; error?: string; failure?: EngineFailure }
+
 export type EngineRun = {
   session: Session
   engine: Engine
@@ -23,6 +25,8 @@ export type EngineRun = {
   newId: () => string
   /** Set when this turn starts a new engine session with a short memory (spec 101). */
   handoff?: Handoff
+  /** Sent instead of the full bearings while the saved engine session goes on (spec 102). */
+  shortBearings?: string
   /** Called right before the engine starts (the session counts as running from then on). */
   onStart: () => void
 }
@@ -46,9 +50,7 @@ async function drive(engine: Engine, input: EngineTurnInput, blocks: StreamBlock
  * saved engine session; else make an id, save it first and start it; an engine without resume gets the
  * transcript instead. With a `handoff` the long session is left and a new one starts from it. A lost session is rebuilt once under a new saved id with the transcript.
  */
-export async function runEngine(
-  r: EngineRun,
-): Promise<{ outcome: TurnOutcome; error?: string; failure?: EngineFailure }> {
+export async function runEngine(r: EngineRun): Promise<EngineEnd> {
   const { session, engine, writer } = r
   const resume = engine.capabilities.resume
   const fresh = async (): Promise<string> => {
@@ -77,7 +79,12 @@ export async function runEngine(
     await writer.update(session.id, { engineContext: undefined })
   r.onStart()
   for (let attempt = 0; ; attempt++) {
-    const last = await drive(engine, { ...input, ...ids }, r.blocks)
+    const short = ids.engineSessionId ? r.shortBearings : undefined
+    const last = await drive(
+      engine,
+      { ...input, ...ids, ...(short === undefined ? {} : { bearings: short }) },
+      r.blocks,
+    )
     if (last.type === 'done') {
       const current = ids.engineSessionId ?? ids.newEngineSessionId
       const id = last.engineSessionId

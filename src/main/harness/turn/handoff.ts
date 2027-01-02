@@ -6,6 +6,7 @@ import { escapeTags } from '../../security/escape-tags'
 import { jobEntry } from './background-result'
 import type { Batch } from './batch-prompt'
 import { handoffText } from './handoff-text'
+import { lastDirectorTurn } from './helper-rules'
 import type { TurnDeps } from './types'
 
 /**
@@ -112,7 +113,7 @@ export async function handoffFor(
   batch: Batch,
   before: readonly ChatBlock[],
 ): Promise<Handoff | undefined> {
-  const lastTurn = before.findLast((b) => b.type === 'turn')?.endedAt ?? deps.now()
+  const lastTurn = lastDirectorTurn(before) ?? deps.now()
   if (!wantsFreshStart(session, batch, deps.now() - lastTurn)) return undefined
   try {
     const input = await earlierInput(deps, session, before)

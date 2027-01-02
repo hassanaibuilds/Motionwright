@@ -5,6 +5,8 @@ import type { Session } from '@shared/sessions'
 import type { Engine, ModelImage } from '../../engine/port'
 import type { SessionStore } from '../../sessions/store'
 import type { TurnFiles } from '../../project/turn-files'
+import type { ModelChoice } from '../../claude/models'
+import type { Helper } from './helper-turn'
 import type { AutoRetry } from './auto-retry'
 import type { Catalog, ChatLog, EventBus, JobQueue, ToolServer, TurnRunner } from '../ports'
 
@@ -46,6 +48,10 @@ export type TurnDeps = {
   newId: () => string
   /** Waits out temporary failures and carries on (spec 054); absent in tests that do not need it. */
   autoRetry?: Pick<AutoRetry, 'handle' | 'has' | 'cancel' | 'succeeded'>
+  /** The director's model for the next turn; the account's own when absent (spec 102). */
+  directorModel?: () => ModelChoice | undefined
+  /** The small model for chores; absent or undefined = the director does everything (spec 102). */
+  helper?: () => Helper | undefined
   /** Streaming patch throttle; 50 ms by default, 0 in tests. */
   throttleMs?: number
 }

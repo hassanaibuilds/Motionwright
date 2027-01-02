@@ -90,4 +90,20 @@ describe('spec 048 MCP server: calls', () => {
     expect(seenAbort).toBe(true)
     await expect(turn.close()).resolves.toBeUndefined()
   })
+
+  it('spec 102 a turn opened for a few tools has those and refuses every other way in', async () => {
+    const { server, addSession } = await serverFixture([slow])
+    open = server
+    const id = addSession(['video_create']).id
+    const turn = await server.openTurn(id, 't', new AbortController().signal, ['logo_slow', 'nope'])
+    expect(turn.allowedTools).toEqual(['logo_slow'])
+    const client = await connect(turn.url, turn.token)
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['logo_slow'])
+    for (const call of [
+      { name: 'video_create', arguments: { text: 'x' } },
+      { name: 'tools_run', arguments: { name: 'video_create', input: { text: 'x' } } },
+      { name: 'tools_load', arguments: { names: ['video_create'] } },
+    ])
+      expect((await client.callTool(call)).isError).toBe(true)
+  })
 })

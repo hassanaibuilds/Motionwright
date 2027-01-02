@@ -127,6 +127,8 @@ export type ToolServer = {
     sessionId: string,
     turnId: string,
     signal: AbortSignal,
+    /** Exactly these tools, as far as they exist, instead of the core and loaded ones (spec 102). */
+    only?: readonly string[],
   ) => Promise<McpEndpoint & { close: () => Promise<void> }>
 }
 

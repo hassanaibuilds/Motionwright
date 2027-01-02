@@ -44,7 +44,8 @@ describe.skipIf(!path)('tokens of one chat with the real claude', () => {
       capabilities: real.capabilities,
       async *runTurn(turn) {
         let steps = 0
-        for await (const e of real.runTurn(turn)) {
+        // One model for every turn, the one of MW_MODEL: this test is about memory (spec 102 has its own).
+        for await (const e of real.runTurn({ ...turn, model: undefined })) {
           if (e.type === 'tool-start') steps++
           if (e.type === 'done') turns.push({ fresh: !turn.engineSessionId, steps, ...e.usage })
           yield e
