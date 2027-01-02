@@ -1,7 +1,7 @@
 ---
 id: 070
 title: Independent reviewer and one fix round
-status: draft # draft | approved | in-progress | done
+status: approved # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -91,7 +91,7 @@ Several reviewers voting, other models, reviews of images, logos and audio, lear
 - [ ] 7. Record of disagreements
 - [ ] 8. Real-CLI runs on the two weak videos, independent review, docs
 
-## Open questions (for the owner)
+## Decided by the owner (2027-01-02)
 
-1. What decides? The R&D proposes "no must-fix **and** every score 8 or more". Recommended: only "no must-fix", because scores move between runs.
-2. May the user switch the review off to save usage? Recommended: yes, per video, by asking in the chat. It is then marked "Not reviewed", never "Passed".
+1. Only a "must fix" problem decides; scores inform.
+2. The user may skip the review for one video by asking in the chat. It is then marked "Not reviewed", never "Passed".

@@ -1,7 +1,7 @@
 ---
 id: 068
 title: Director guide, timeline file and frames by event
-status: draft # draft | approved | in-progress | done
+status: approved # draft | approved | in-progress | done
 ---
 
 ## Goal

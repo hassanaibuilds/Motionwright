@@ -1,7 +1,7 @@
 ---
 id: 071
 title: Browser for research
-status: draft # draft | approved | in-progress | done
+status: approved # draft | approved | in-progress | done
 ---
 
 ## Goal

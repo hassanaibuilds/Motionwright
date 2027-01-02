@@ -1,7 +1,7 @@
 ---
 id: 069
 title: Quality gate with calibrated checks
-status: draft # draft | approved | in-progress | done
+status: approved # draft | approved | in-progress | done
 ---
 
 ## Goal
@@ -121,6 +121,6 @@ The reviewer (070), comparing frames after an edit, plugin limits, checks for im
 - [ ] 10. Reported mistakes, stuck renders
 - [ ] 11. Real-CLI test, independent review, docs
 
-## Open questions (for the owner)
+## Decided by the owner (2027-01-02)
 
-1. Long videos: Generic problems only "need a look" until we have good long examples. Recommended: accept this for now; the explainer plugin brings those examples.
+Long videos: Generic problems only "need a look" until there are good long examples.

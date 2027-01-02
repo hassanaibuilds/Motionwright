@@ -1,7 +1,7 @@
 ---
 id: 072
 title: Remake the intro (proof of the core)
-status: draft # draft | approved | in-progress | done
+status: approved # draft | approved | in-progress | done
 ---
 
 ## Goal
