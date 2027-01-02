@@ -17,6 +17,7 @@ import { VideoBatchPayload } from './batch-inputs'
 import { rowLabel } from './batch-rows'
 import { compositionSeconds, existingRender, prepareRow } from './batch-template'
 import { buildRenderArgs, failureMessage, parseProgressLine, renderEnv } from './render-args'
+import { runWatched } from './stuck'
 import { readFile } from 'node:fs/promises'
 
 export const VIDEO_BATCH_KIND = 'video.batch'
@@ -87,7 +88,8 @@ async function renderRow(
     const progress = parseProgressLine(line)
     if (progress) ctx.report({ step: progress.stage })
   }
-  const r = await host.run(
+  const r = await runWatched(
+    host,
     { file: process.execPath, args, env: renderEnv(found.tools) },
     { signal: ctx.signal, onLine },
   )

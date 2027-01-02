@@ -29,7 +29,7 @@ const rendering =
     const dir = c.args[c.args.indexOf('render') + 1]!
     if (failOn.some((k) => dir.endsWith(k)))
       return { code: 1, stdout: '', stderr: '✗ boom in scene' }
-    await writeFile(outFile(c), 'mp4')
+    if (c.args.includes('-o')) await writeFile(outFile(c), 'mp4')
     return { code: 0, stdout: '', stderr: '' }
   }
 const payload = (t: FakeToolContext, over: Record<string, unknown> = {}) => ({

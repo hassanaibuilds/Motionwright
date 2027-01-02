@@ -15,6 +15,7 @@ import { hyperframesTools } from '../../../verify/modules'
 import { workDir } from '../../../verify/workspace'
 import { CompositionMeta, VideoRenderPayload } from './inputs'
 import { segmentRoot } from './segments'
+import { runWatched } from './stuck'
 import {
   alphaFileName,
   buildRenderArgs,
@@ -97,7 +98,8 @@ async function render(host: CreativeHost, p: VideoRenderPayload, ctx: JobRunCont
     const progress = parseProgressLine(line)
     if (progress) ctx.report({ step: progress.stage, progress: progress.fraction })
   }
-  const r = await host.run(
+  const r = await runWatched(
+    host,
     { file: process.execPath, args, env: renderEnv(found.tools) },
     { signal: ctx.signal, onLine },
   )

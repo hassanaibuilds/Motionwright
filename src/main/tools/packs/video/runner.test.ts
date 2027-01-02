@@ -35,7 +35,7 @@ const ok = async (call: ProcessCall, onLine?: (l: string) => void) => {
   onLine?.(progress('capture', 40))
   onLine?.('decorative bar ████')
   onLine?.(progress('encode', 90))
-  await writeFile(call.args[call.args.indexOf('-o') + 1]!, 'mp4')
+  if (call.args.includes('-o')) await writeFile(call.args[call.args.indexOf('-o') + 1]!, 'mp4')
   return { code: 0, stdout: '', stderr: '' }
 }
 
